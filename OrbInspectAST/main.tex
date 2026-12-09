@@ -412,7 +412,7 @@ We organize our validation into four unified suites (all logged reproducibly und
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.98\textwidth]{figures/fig02_physics_ablation.pdf}
-  \caption{Astrodynamics physics ablation across Modular Satellite and 247k-triangle NASA ISS meshes: (a) variable-TOF arcs reduce mean $\dv$ by 57.5\% relative to fixed-90~s legs; (b) passive-abort free-drift auditing rejects 21--28\% of active-feasible arcs that would drift into collision after thruster failure.}
+  \caption{Astrodynamics physics ablation across Modular Satellite and 247k-triangle NASA ISS meshes: (a) paired maneuver-effort progression (individual seeds and mean $\pm$ SD) showing a 57.5\% $\dv$ reduction from variable-TOF transfers; (b) normalized multi-TOF arc audit composition showing passive-abort free-drift safety rejecting 13.8--22.7\% of audited arcs.}
   \label{fig:physics}
 \end{figure*}
 
@@ -446,7 +446,7 @@ Table~\ref{tab:physics} and Fig.~\ref{fig:physics} quantify how each orbital-mec
 \begin{figure*}[b]
   \centering
   \includegraphics[width=0.98\textwidth]{figures/fig03_factorized_ablation.pdf}
-  \caption{Factorized causal ablation on 8 passive-safe illuminated missions: (a) progressive completion and cost attribution from single-base greedy to fortified multi-base rollout and anytime \texttt{LB-VR-ADP}; (b) runtime comparison highlighting lossless $d=2$ equivalence and 19.8$\times$ anytime speedup.}
+  \caption{Factorized causal ablation on 8 passive-safe illuminated missions: (a) per-scenario composite cost strip and completion ratios verifying exact lossless pruning equivalence (\texttt{Fort d=2 Exh == LB}, $J=69.68$); (b) cost--speed efficiency frontier highlighting \texttt{LB-VR-ADP}'s 19.8$\times$ speedup and lower mean cost ($J=67.20$, 5,814 pruned nodes).}
   \label{fig:ablation}
 \end{figure*}
 
@@ -527,7 +527,7 @@ Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation} cleanly isolate the margina
 \begin{figure*}[b]
   \centering
   \includegraphics[width=0.98\textwidth]{figures/fig04_scaled_sota.pdf}
-  \caption{Multi-scale and cross-geometry SOTA benchmark across $M \in \{33, 36, 60, 100\}$: (a) mission completion rate showing \texttt{LB-VR-ADP} as the sole method reaching 100\% across all five scales; (b) log-scale planning runtime demonstrating \texttt{LB-VR-ADP}'s sub-1.1~s scaling—faster than both ALNS and MCTS on every scale.}
+  \caption{Multi-scale and cross-geometry SOTA benchmark across $M \in \{33, 36, 60, 100\}$: (a) completion matrix confirming \texttt{LB-VR-ADP} as the sole method solving all 18/18 missions; (b) composite cost scaling across satellite and 247k-triangle ISS meshes; (c) log-scale runtime scaling demonstrating \texttt{LB-VR-ADP}'s sub-1.1~s efficiency—faster than both ALNS and MCTS on every scale.}
   \label{fig:sota}
 \end{figure*}
 
@@ -564,7 +564,7 @@ Table~\ref{tab:sota} and Fig.~\ref{fig:sota} compare \texttt{LB-VR-ADP} against 
 \begin{figure*}[b]
   \centering
   \includegraphics[width=0.98\textwidth]{figures/fig05_online_contingencies.pdf}
-  \caption{Closed-loop nonlinear two-body+$J_2$ online contingency validation: (a) completion across Scenarios A, B, and C; (b) latency--viability Pareto front showing \texttt{LB-VR-ADP Online} achieving 100\% completion at 0.186~s mean latency—8.5$\times$ faster than Online MCTS and 26.9$\times$ faster than MILP.}
+  \caption{Closed-loop nonlinear two-body+$J_2$ online contingency validation: (a) per-mission executed $\dv$ distributions and completion counts across Scenarios A--C showing \texttt{LB-VR-ADP Online} consistently consuming less fuel than MCTS and NBV; (b) latency--viability Pareto front showing 100\% recovery inside the 0.25~s real-time budget (0.186~s mean, 8.5$\times$ faster than MCTS).}
   \label{fig:online}
 \end{figure*}
 
@@ -582,7 +582,7 @@ Table~\ref{tab:online} and Fig.~\ref{fig:online} present the 24-mission closed-l
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.98\textwidth]{figures/fig06_closed_loop_traces.pdf}
-  \caption{Live verification of Theorem~\ref{thm:tube} during Scenario~B (mid-mission keep-out invalidation) under nonlinear two-body+$J_2$ gravity and bounded nav/thruster disturbances: (a) ISS LVLH closed-loop trajectory; (b) ISS position tracking error vs. certified Lyapunov tube radius $r_{\mathrm{tube}}$ (0 violations); (c) ISS 247,525-triangle full-mesh clearance margin; (d) Modular Satellite tracking error vs. certified Lyapunov tube (0 violations).}
+  \caption{Live verification of Theorem~\ref{thm:tube} during Scenario~B (mid-mission keep-out invalidation) under nonlinear two-body+$J_2$ gravity and bounded nav/thruster disturbances: (a) ISS LVLH closed-loop detour projected over the 247k-triangle ISS mesh silhouette with replan trigger and 9/9 accepted views; (b) log-scale ISS position tracking error strictly inside the certified Lyapunov tube $r_{\mathrm{tube}}$ (peak 4.4~mm, 0 violations); (c) exact uncapped 247k-triangle ISS full-mesh clearance margin (min $+4.85$~m); (d) Modular Satellite log-scale tracking error vs.\ $r_{\mathrm{tube}}$ (peak 4.0~mm, 0 violations).}
   \label{fig:traces}
 \end{figure*}
 
