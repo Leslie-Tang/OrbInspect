@@ -1,0 +1,12 @@
+online_lb_vr_adp_node:
+  ros__parameters:
+    geometry_name: 'iss'
+    compute_budget_s: 0.25
+    max_anytime_depth: 14
+    enable_multi_base: true
+    enable_fortification: true
+    enable_lb_pruning: true
+    enable_passive_safety: true
+    passive_drift_horizon_s: 600.0
+    lyapunov_tube_radius: 0.25
+    publish_rate_hz: 2.0

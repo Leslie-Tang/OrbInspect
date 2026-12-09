@@ -153,6 +153,52 @@ class TriangleSpatialIndex:
                     heapq.heappush(queue, (child_bound, child_index))
         return math.sqrt(best_squared)
 
+    def point_distance_capped(self, point: Vector3, cutoff: float) -> float:
+        """Return min(point_distance(point), cutoff) with exact AABB cutoff pruning.
+
+        When the true distance to the mesh is at least ``cutoff``, every BVH
+        subtree whose AABB distance is >= ``cutoff`` is pruned immediately,
+        returning ``cutoff`` as an exact lower bound on ``point_distance``.
+        """
+        if cutoff <= 0.0:
+            return 0.0
+        best_squared = cutoff * cutoff
+        root_bound = _point_aabb_distance_squared(
+            point,
+            self._nodes[self._root].bounds_min,
+            self._nodes[self._root].bounds_max,
+        )
+        if root_bound >= best_squared:
+            return cutoff
+        stack: list[int] = [self._root]
+        while stack:
+            node = self._nodes[stack.pop()]
+            if node.is_leaf:
+                for triangle_index in node.triangle_indices:
+                    d2 = _point_triangle_distance_squared(
+                        point,
+                        self.triangles[triangle_index],
+                    )
+                    if d2 < best_squared:
+                        best_squared = d2
+                continue
+            left_node = self._nodes[node.left]
+            right_node = self._nodes[node.right]
+            dl = _point_aabb_distance_squared(point, left_node.bounds_min, left_node.bounds_max)
+            dr = _point_aabb_distance_squared(point, right_node.bounds_min, right_node.bounds_max)
+            # Visit nearer child first to shrink best_squared early.
+            if dl <= dr:
+                if dr < best_squared:
+                    stack.append(node.right)
+                if dl < best_squared:
+                    stack.append(node.left)
+            else:
+                if dl < best_squared:
+                    stack.append(node.left)
+                if dr < best_squared:
+                    stack.append(node.right)
+        return math.sqrt(best_squared)
+
     def _build(self, indices: list[int]) -> int:
         bounds_min, bounds_max = _combined_bounds(
             self._triangle_bounds[index] for index in indices

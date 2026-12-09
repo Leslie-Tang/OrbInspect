@@ -1,0 +1,432 @@
+{
+  "timestamp": "20261209_194838",
+  "total_elapsed_s": 834.7691663340665,
+  "factorized_ablation": {
+    "greedy_d0": {
+      "n": 8,
+      "success_count": 0,
+      "success_rate": 0.0,
+      "mean_cost": null,
+      "mean_dv": null,
+      "median_runtime_s": 0.0005519165424630046,
+      "mean_runtime_s": 0.0005335782479960471,
+      "mean_expanded": 0,
+      "mean_pruned": 0
+    },
+    "multi_base_d0": {
+      "n": 8,
+      "success_count": 5,
+      "success_rate": 0.625,
+      "mean_cost": 75.42785298160184,
+      "mean_dv": 4.71981952952181,
+      "median_runtime_s": 0.014528042054735124,
+      "mean_runtime_s": 0.013573974167229608,
+      "mean_expanded": 0,
+      "mean_pruned": 0
+    },
+    "std_rollout_d1": {
+      "n": 8,
+      "success_count": 2,
+      "success_rate": 0.25,
+      "mean_cost": 73.74205548186761,
+      "mean_dv": 5.813584262049254,
+      "median_runtime_s": 0.008112353971228004,
+      "mean_runtime_s": 0.012059072992997244,
+      "mean_expanded": 3.125,
+      "mean_pruned": 0
+    },
+    "fort_rollout_d2_exh": {
+      "n": 8,
+      "success_count": 8,
+      "success_rate": 1.0,
+      "mean_cost": 69.67686915604781,
+      "mean_dv": 3.3129188439387898,
+      "median_runtime_s": 15.246541500440799,
+      "mean_runtime_s": 14.249387646006653,
+      "mean_expanded": 312.5,
+      "mean_pruned": 0
+    },
+    "fort_rollout_d2_lb": {
+      "n": 8,
+      "success_count": 8,
+      "success_rate": 1.0,
+      "mean_cost": 69.67686915604781,
+      "mean_dv": 3.3129188439387898,
+      "median_runtime_s": 15.580721895443276,
+      "mean_runtime_s": 13.3912979272136,
+      "mean_expanded": 249.625,
+      "mean_pruned": 1327.875
+    },
+    "lb_vr_adp_anytime": {
+      "n": 8,
+      "success_count": 8,
+      "success_rate": 1.0,
+      "mean_cost": 67.19938147176522,
+      "mean_dv": 3.060211306872505,
+      "median_runtime_s": 0.7722466664854437,
+      "mean_runtime_s": 0.7720431143243331,
+      "mean_expanded": 372.125,
+      "mean_pruned": 5814.375
+    }
+  },
+  "physics_ablation": {
+    "fixed_90s_active_only": {
+      "n": 6,
+      "success_count": 6,
+      "success_rate": 1.0,
+      "mean_cost": 66.31962320009417,
+      "mean_dv": 9.63286480684695,
+      "median_runtime_s": 0.48703291709534824,
+      "mean_runtime_s": 0.5091209446933741,
+      "mean_feasible_arcs": 552.6666666666666,
+      "mean_passive_rejected": 0
+    },
+    "multi_tof_active_only": {
+      "n": 6,
+      "success_count": 6,
+      "success_rate": 1.0,
+      "mean_cost": 50.40874654273406,
+      "mean_dv": 4.0889715102899595,
+      "median_runtime_s": 0.556653416599147,
+      "mean_runtime_s": 0.5505486317366982,
+      "mean_feasible_arcs": 2417.8333333333335,
+      "mean_passive_rejected": 0
+    },
+    "multi_tof_passive_safe": {
+      "n": 6,
+      "success_count": 6,
+      "success_rate": 1.0,
+      "mean_cost": 51.13244619613878,
+      "mean_dv": 4.2685919963705325,
+      "median_runtime_s": 0.5215348126366735,
+      "mean_runtime_s": 0.5295178264301891,
+      "mean_feasible_arcs": 1835.1666666666667,
+      "mean_passive_rejected": 582.6666666666666
+    },
+    "multi_tof_passive_illum": {
+      "n": 6,
+      "success_count": 6,
+      "success_rate": 1.0,
+      "mean_cost": 65.83915333358281,
+      "mean_dv": 3.4965055026929788,
+      "median_runtime_s": 0.817554333480075,
+      "mean_runtime_s": 0.8013428193517029,
+      "mean_feasible_arcs": 2027.3333333333333,
+      "mean_passive_rejected": 669
+    }
+  },
+  "scaled_sota_overall": {
+    "online_nbv": {
+      "n": 18,
+      "success_count": 10,
+      "success_rate": 0.5555555555555556,
+      "mean_cost": 80.57434483562797,
+      "mean_dv": 3.6010308677399454,
+      "median_runtime_s": 0.0065661665285006166,
+      "mean_runtime_s": 0.007738479270806743,
+      "proven_optimal_count": 0
+    },
+    "shielded_mcts": {
+      "n": 18,
+      "success_count": 17,
+      "success_rate": 0.9444444444444444,
+      "mean_cost": 71.59348807050802,
+      "mean_dv": 3.4908897036132536,
+      "median_runtime_s": 2.3813441664678976,
+      "mean_runtime_s": 2.557971645780425,
+      "proven_optimal_count": 0
+    },
+    "alns_set_tsp": {
+      "n": 18,
+      "success_count": 17,
+      "success_rate": 0.9444444444444444,
+      "mean_cost": 76.26397635965763,
+      "mean_dv": 4.050049581437368,
+      "median_runtime_s": 1.5006957505829632,
+      "mean_runtime_s": 1.4445125927062084,
+      "proven_optimal_count": 0
+    },
+    "milp_highs": {
+      "n": 18,
+      "success_count": 0,
+      "success_rate": 0.0,
+      "mean_cost": null,
+      "mean_dv": null,
+      "median_runtime_s": 10.020294875022955,
+      "mean_runtime_s": 10.667156911998367,
+      "proven_optimal_count": 0
+    },
+    "lb_vr_adp": {
+      "n": 18,
+      "success_count": 18,
+      "success_rate": 1.0,
+      "mean_cost": 66.53237131354842,
+      "mean_dv": 2.8280912033318724,
+      "median_runtime_s": 0.8584431249182671,
+      "mean_runtime_s": 0.8943087429894755,
+      "proven_optimal_count": 0
+    }
+  },
+  "scaled_sota_by_scale": {
+    "iss_M36_K9": {
+      "online_nbv": {
+        "n": 3,
+        "success_count": 2,
+        "success_rate": 0.6666666666666666,
+        "mean_cost": 76.86838260053551,
+        "mean_dv": 6.10616569926502,
+        "median_runtime_s": 0.005630666855722666,
+        "mean_runtime_s": 0.005128958184892933,
+        "proven_optimal_count": 0
+      },
+      "shielded_mcts": {
+        "n": 3,
+        "success_count": 3,
+        "success_rate": 1.0,
+        "mean_cost": 71.44168386423159,
+        "mean_dv": 5.749339130392722,
+        "median_runtime_s": 2.250719875097275,
+        "mean_runtime_s": 2.2507286940235645,
+        "proven_optimal_count": 0
+      },
+      "alns_set_tsp": {
+        "n": 3,
+        "success_count": 3,
+        "success_rate": 1.0,
+        "mean_cost": 67.94346354226356,
+        "mean_dv": 5.300319270857115,
+        "median_runtime_s": 1.5004972089082003,
+        "mean_runtime_s": 1.5010878612132121,
+        "proven_optimal_count": 0
+      },
+      "milp_highs": {
+        "n": 3,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_cost": null,
+        "mean_dv": null,
+        "median_runtime_s": 10.011355040827766,
+        "mean_runtime_s": 10.011167833271125,
+        "proven_optimal_count": 0
+      },
+      "lb_vr_adp": {
+        "n": 3,
+        "success_count": 3,
+        "success_rate": 1.0,
+        "mean_cost": 67.79410884705865,
+        "mean_dv": 5.410577145160584,
+        "median_runtime_s": 0.7704024170525372,
+        "mean_runtime_s": 0.7695752639944354,
+        "proven_optimal_count": 0
+      }
+    },
+    "iss_M60_K12": {
+      "online_nbv": {
+        "n": 2,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_cost": null,
+        "mean_dv": null,
+        "median_runtime_s": 0.00421697914134711,
+        "mean_runtime_s": 0.00421697914134711,
+        "proven_optimal_count": 0
+      },
+      "shielded_mcts": {
+        "n": 2,
+        "success_count": 2,
+        "success_rate": 1.0,
+        "mean_cost": 72.8846723242079,
+        "mean_dv": 5.785366486486799,
+        "median_runtime_s": 2.375855479040183,
+        "mean_runtime_s": 2.375855479040183,
+        "proven_optimal_count": 0
+      },
+      "alns_set_tsp": {
+        "n": 2,
+        "success_count": 2,
+        "success_rate": 1.0,
+        "mean_cost": 76.53975109362605,
+        "mean_dv": 5.789072630517382,
+        "median_runtime_s": 1.5013019584584981,
+        "mean_runtime_s": 1.5013019584584981,
+        "proven_optimal_count": 0
+      },
+      "milp_highs": {
+        "n": 2,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_cost": null,
+        "mean_dv": null,
+        "median_runtime_s": 10.020294875022955,
+        "mean_runtime_s": 10.020294875022955,
+        "proven_optimal_count": 0
+      },
+      "lb_vr_adp": {
+        "n": 2,
+        "success_count": 2,
+        "success_rate": 1.0,
+        "mean_cost": 71.10142195705446,
+        "mean_dv": 6.091031340458363,
+        "median_runtime_s": 0.8692509584361687,
+        "mean_runtime_s": 0.8692509584361687,
+        "proven_optimal_count": 0
+      }
+    },
+    "modular_satellite_M100_K18": {
+      "online_nbv": {
+        "n": 3,
+        "success_count": 1,
+        "success_rate": 0.3333333333333333,
+        "mean_cost": 83.20104980991718,
+        "mean_dv": 2.9249049225948447,
+        "median_runtime_s": 0.006583125097677112,
+        "mean_runtime_s": 0.011415500349054733,
+        "proven_optimal_count": 0
+      },
+      "shielded_mcts": {
+        "n": 3,
+        "success_count": 2,
+        "success_rate": 0.6666666666666666,
+        "mean_cost": 66.82578262658674,
+        "mean_dv": 1.9635120998956215,
+        "median_runtime_s": 2.751517416909337,
+        "mean_runtime_s": 3.08901555564565,
+        "proven_optimal_count": 0
+      },
+      "alns_set_tsp": {
+        "n": 3,
+        "success_count": 2,
+        "success_rate": 0.6666666666666666,
+        "mean_cost": 80.82203849840113,
+        "mean_dv": 4.08327421062388,
+        "median_runtime_s": 1.5007538341451436,
+        "mean_runtime_s": 1.478945083450526,
+        "proven_optimal_count": 0
+      },
+      "milp_highs": {
+        "n": 3,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_cost": null,
+        "mean_dv": null,
+        "median_runtime_s": 14.100227917078882,
+        "mean_runtime_s": 13.179506278053546,
+        "proven_optimal_count": 0
+      },
+      "lb_vr_adp": {
+        "n": 3,
+        "success_count": 3,
+        "success_rate": 1.0,
+        "mean_cost": 69.09276645997107,
+        "mean_dv": 2.26610255417247,
+        "median_runtime_s": 1.0819859590847045,
+        "mean_runtime_s": 1.105840278013299,
+        "proven_optimal_count": 0
+      }
+    },
+    "modular_satellite_M33_K9": {
+      "online_nbv": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 79.8394591618476,
+        "mean_dv": 2.9012006601067233,
+        "median_runtime_s": 0.006792624946683645,
+        "mean_runtime_s": 0.007368725258857012,
+        "proven_optimal_count": 0
+      },
+      "shielded_mcts": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 69.94141556965472,
+        "mean_dv": 2.263186124044843,
+        "median_runtime_s": 2.2507057499606162,
+        "mean_runtime_s": 2.252885491773486,
+        "proven_optimal_count": 0
+      },
+      "alns_set_tsp": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 76.95671762568749,
+        "mean_dv": 3.0732657991443375,
+        "median_runtime_s": 1.500832709018141,
+        "mean_runtime_s": 1.3386060001794249,
+        "proven_optimal_count": 0
+      },
+      "milp_highs": {
+        "n": 5,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_cost": null,
+        "mean_dv": null,
+        "median_runtime_s": 10.013210208155215,
+        "mean_runtime_s": 10.01357577489689,
+        "proven_optimal_count": 0
+      },
+      "lb_vr_adp": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 64.27736249004857,
+        "mean_dv": 1.5249836935642165,
+        "median_runtime_s": 0.8280664579942822,
+        "mean_runtime_s": 0.8292099416255951,
+        "proven_optimal_count": 0
+      }
+    },
+    "modular_satellite_M60_K14": {
+      "online_nbv": {
+        "n": 5,
+        "success_count": 2,
+        "success_rate": 0.4,
+        "mean_cost": 84.80416876802673,
+        "mean_dv": 3.183534527870478,
+        "median_runtime_s": 0.0045845420099794865,
+        "mean_runtime_s": 0.008876333339139819,
+        "proven_optimal_count": 0
+      },
+      "shielded_mcts": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 74.72725157121573,
+        "mean_dv": 3.056683955451617,
+        "median_runtime_s": 2.7527044168673456,
+        "mean_runtime_s": 2.8016236916184427,
+        "proven_optimal_count": 0
+      },
+      "alns_set_tsp": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 78.63000803497943,
+        "mean_dv": 3.56777247877194,
+        "median_runtime_s": 1.5001653330400586,
+        "mean_runtime_s": 1.4730987833812832,
+        "proven_optimal_count": 0
+      },
+      "milp_highs": {
+        "n": 5,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_cost": null,
+        "mean_dv": null,
+        "median_runtime_s": 10.023167041130364,
+        "mean_runtime_s": 10.465666691493244,
+        "proven_optimal_count": 0
+      },
+      "lb_vr_adp": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 64.66648027168617,
+        "mean_dv": 1.613724282647346,
+        "median_runtime_s": 0.8958960408344865,
+        "mean_runtime_s": 0.9173518245574087,
+        "proven_optimal_count": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+time_s,step_index,event_type,detail,replan_latency_s
+0.0,0,initial_plan,method=lb_vr_adp_online legs=9 req=9,0.2622111670207232
+299.9999999999997,1,observation_accepted,node=10 tof=300s gained=1 cov=1/9,0.0
+299.9999999999997,1,online_replan,trigger=periodic new_legs=8,0.26004183292388916
+390.0000000000202,2,observation_accepted,node=22 tof=90s gained=1 cov=2/9,0.0
+390.0000000000202,2,contingency_node_invalidation,"blocked_nodes=[2, 5]",0.0
+390.0000000000202,2,online_replan,trigger=contingency new_legs=7,0.25409808312542737
+570.000000000061,3,observation_accepted,node=7 tof=180s gained=1 cov=3/9,0.0
+570.000000000061,3,online_replan,trigger=periodic new_legs=6,0.25364341703243554
+870.0000000001293,4,observation_accepted,node=1 tof=300s gained=1 cov=4/9,0.0
+870.0000000001293,4,online_replan,trigger=periodic new_legs=5,0.2537881250027567
+1050.0000000001405,5,observation_accepted,node=31 tof=180s gained=1 cov=5/9,0.0
+1050.0000000001405,5,online_replan,trigger=periodic new_legs=4,0.25159395788796246
+1229.9999999999768,6,observation_accepted,node=15 tof=180s gained=1 cov=6/9,0.0
+1229.9999999999768,6,online_replan,trigger=periodic new_legs=3,0.037216458003968
+1409.999999999813,7,observation_accepted,node=20 tof=180s gained=1 cov=7/9,0.0
+1409.999999999813,7,online_replan,trigger=periodic new_legs=2,0.0022889580577611923
+1709.9999999995403,8,observation_accepted,node=33 tof=300s gained=1 cov=8/9,0.0
+1709.9999999995403,8,online_replan,trigger=periodic new_legs=1,0.00027241697534918785
+1889.9999999993765,9,observation_accepted,node=25 tof=180s gained=1 cov=9/9,0.0

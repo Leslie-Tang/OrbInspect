@@ -1,0 +1,10 @@
+time_s,step_index,event_type,detail,replan_latency_s
+0.0,0,initial_plan,method=lb_vr_adp_online legs=8 req=9,0.2533640000037849
+450.0000000000338,1,online_replan,trigger=periodic new_legs=7,0.2600033339112997
+630.0000000000747,2,online_replan,trigger=contingency new_legs=8,0.2642649170011282
+1080.0000000001132,3,online_replan,trigger=periodic new_legs=7,0.25774004217237234
+1529.999999999704,4,online_replan,trigger=viability_loss new_legs=5,0.25478233280591667
+1829.999999999431,5,online_replan,trigger=periodic new_legs=4,0.2512062918394804
+2009.9999999992674,6,online_replan,trigger=periodic new_legs=3,0.25192008283920586
+2459.999999998858,7,online_replan,trigger=periodic new_legs=2,0.14034658391028643
+2909.999999998449,8,online_replan,trigger=periodic new_legs=1,0.002513415878638625

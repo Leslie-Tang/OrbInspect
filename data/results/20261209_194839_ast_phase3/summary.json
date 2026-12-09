@@ -1,0 +1,380 @@
+{
+  "timestamp": "20261209_194839",
+  "total_elapsed_s": 596.8816547919996,
+  "by_scenario": {
+    "A_target_injection": {
+      "open_loop_static": {
+        "n": 8,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_completion_ratio": 0.6388888888888888,
+        "mean_exec_dv_success": null,
+        "mean_replan_latency_s": null,
+        "max_tracking_err_m": 0.00426083017494346,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "online_nbv": {
+        "n": 8,
+        "success_count": 5,
+        "success_rate": 0.625,
+        "mean_completion_ratio": 0.7916666666666666,
+        "mean_exec_dv_success": 4.846126064582714,
+        "mean_replan_latency_s": 0.0037649557343684137,
+        "max_tracking_err_m": 0.004599952983042462,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "online_mcts": {
+        "n": 8,
+        "success_count": 8,
+        "success_rate": 1.0,
+        "mean_completion_ratio": 1.0,
+        "mean_exec_dv_success": 4.065668263129187,
+        "mean_replan_latency_s": 1.5323139662941685,
+        "max_tracking_err_m": 0.004619885147326279,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "online_milp": {
+        "n": 8,
+        "success_count": 1,
+        "success_rate": 0.125,
+        "mean_completion_ratio": 0.18055555555555555,
+        "mean_exec_dv_success": 8.13098057253342,
+        "mean_replan_latency_s": 5.0109717810410075,
+        "max_tracking_err_m": 0.00466441525243782,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "lb_vr_adp_online": {
+        "n": 8,
+        "success_count": 8,
+        "success_rate": 1.0,
+        "mean_completion_ratio": 1.0,
+        "mean_exec_dv_success": 3.442915823154733,
+        "mean_replan_latency_s": 0.19066907147082798,
+        "max_tracking_err_m": 0.004407635897063286,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      }
+    },
+    "B_node_invalidation": {
+      "open_loop_static": {
+        "n": 8,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_completion_ratio": 0.20833333333333331,
+        "mean_exec_dv_success": null,
+        "mean_replan_latency_s": null,
+        "max_tracking_err_m": 0.0042429748207045495,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 8
+      },
+      "online_nbv": {
+        "n": 8,
+        "success_count": 5,
+        "success_rate": 0.625,
+        "mean_completion_ratio": 0.7222222222222222,
+        "mean_exec_dv_success": 4.309144929810967,
+        "mean_replan_latency_s": 0.0033166459096329553,
+        "max_tracking_err_m": 0.0044084064211838535,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "online_mcts": {
+        "n": 8,
+        "success_count": 8,
+        "success_rate": 1.0,
+        "mean_completion_ratio": 1.0,
+        "mean_exec_dv_success": 3.8225859597907066,
+        "mean_replan_latency_s": 1.6258358199847862,
+        "max_tracking_err_m": 0.00495017222309211,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "online_milp": {
+        "n": 8,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_completion_ratio": 0.0,
+        "mean_exec_dv_success": null,
+        "mean_replan_latency_s": null,
+        "max_tracking_err_m": 0.0,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "lb_vr_adp_online": {
+        "n": 8,
+        "success_count": 8,
+        "success_rate": 1.0,
+        "mean_completion_ratio": 1.0,
+        "mean_exec_dv_success": 3.4190591093912617,
+        "mean_replan_latency_s": 0.18330453636216198,
+        "max_tracking_err_m": 0.004407635897063286,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      }
+    },
+    "C_shadow_delay": {
+      "open_loop_static": {
+        "n": 8,
+        "success_count": 7,
+        "success_rate": 0.875,
+        "mean_completion_ratio": 0.9861111111111112,
+        "mean_exec_dv_success": 3.3317868337424796,
+        "mean_replan_latency_s": null,
+        "max_tracking_err_m": 0.009341622415274682,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "online_nbv": {
+        "n": 8,
+        "success_count": 6,
+        "success_rate": 0.75,
+        "mean_completion_ratio": 0.7777777777777778,
+        "mean_exec_dv_success": 4.289438189246633,
+        "mean_replan_latency_s": 0.003565407807140478,
+        "max_tracking_err_m": 0.011228871439983374,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "online_mcts": {
+        "n": 8,
+        "success_count": 8,
+        "success_rate": 1.0,
+        "mean_completion_ratio": 1.0,
+        "mean_exec_dv_success": 3.856048720580345,
+        "mean_replan_latency_s": 1.5640614870208083,
+        "max_tracking_err_m": 0.012659828769484403,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "online_milp": {
+        "n": 8,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_completion_ratio": 0.0,
+        "mean_exec_dv_success": null,
+        "mean_replan_latency_s": null,
+        "max_tracking_err_m": 0.0,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "lb_vr_adp_online": {
+        "n": 8,
+        "success_count": 8,
+        "success_rate": 1.0,
+        "mean_completion_ratio": 1.0,
+        "mean_exec_dv_success": 3.311371541138717,
+        "mean_replan_latency_s": 0.18503314851061856,
+        "max_tracking_err_m": 0.009341622415274682,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      }
+    }
+  },
+  "by_geometry_and_method": {
+    "modular_satellite": {
+      "open_loop_static": {
+        "n": 15,
+        "success_count": 5,
+        "success_rate": 0.3333333333333333,
+        "mean_completion_ratio": 0.6074074074074074,
+        "mean_exec_dv_success": 2.339554441452615,
+        "mean_replan_latency_s": null,
+        "max_tracking_err_m": 0.004447010301936606,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 5
+      },
+      "online_nbv": {
+        "n": 15,
+        "success_count": 12,
+        "success_rate": 0.8,
+        "mean_completion_ratio": 0.9111111111111111,
+        "mean_exec_dv_success": 3.890491618114513,
+        "mean_replan_latency_s": 0.0036533264676108955,
+        "max_tracking_err_m": 0.0041341908712987496,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "online_mcts": {
+        "n": 15,
+        "success_count": 15,
+        "success_rate": 1.0,
+        "mean_completion_ratio": 1.0,
+        "mean_exec_dv_success": 2.7114185663745705,
+        "mean_replan_latency_s": 1.5679196652413034,
+        "max_tracking_err_m": 0.004371158093140178,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "online_milp": {
+        "n": 15,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_completion_ratio": 0.029629629629629627,
+        "mean_exec_dv_success": null,
+        "mean_replan_latency_s": 5.01104920799844,
+        "max_tracking_err_m": 0.003343739180301005,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "lb_vr_adp_online": {
+        "n": 15,
+        "success_count": 15,
+        "success_rate": 1.0,
+        "mean_completion_ratio": 1.0,
+        "mean_exec_dv_success": 2.0740561889512583,
+        "mean_replan_latency_s": 0.20154286763142973,
+        "max_tracking_err_m": 0.004447010301936606,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      }
+    },
+    "iss": {
+      "open_loop_static": {
+        "n": 9,
+        "success_count": 2,
+        "success_rate": 0.2222222222222222,
+        "mean_completion_ratio": 0.6172839506172839,
+        "mean_exec_dv_success": 5.812367814467141,
+        "mean_replan_latency_s": null,
+        "max_tracking_err_m": 0.009341622415274682,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 3
+      },
+      "online_nbv": {
+        "n": 9,
+        "success_count": 4,
+        "success_rate": 0.4444444444444444,
+        "mean_completion_ratio": 0.5185185185185185,
+        "mean_exec_dv_success": 6.206771172518512,
+        "mean_replan_latency_s": 0.0033563035540282726,
+        "max_tracking_err_m": 0.011228871439983374,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "online_mcts": {
+        "n": 9,
+        "success_count": 9,
+        "success_rate": 1.0,
+        "mean_completion_ratio": 1.0,
+        "mean_exec_dv_success": 5.920349450264817,
+        "mean_replan_latency_s": 1.5843216897531722,
+        "max_tracking_err_m": 0.012659828769484403,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "online_milp": {
+        "n": 9,
+        "success_count": 1,
+        "success_rate": 0.1111111111111111,
+        "mean_completion_ratio": 0.1111111111111111,
+        "mean_exec_dv_success": 8.13098057253342,
+        "mean_replan_latency_s": 5.010739500168711,
+        "max_tracking_err_m": 0.00466441525243782,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      },
+      "lb_vr_adp_online": {
+        "n": 9,
+        "success_count": 9,
+        "success_rate": 1.0,
+        "mean_completion_ratio": 1.0,
+        "mean_exec_dv_success": 5.586214328356536,
+        "mean_replan_latency_s": 0.16099011514193584,
+        "max_tracking_err_m": 0.009341622415274682,
+        "total_tube_violations": 0,
+        "total_safety_violations": 0,
+        "blocked_violations": 0
+      }
+    }
+  },
+  "overall_by_method": {
+    "open_loop_static": {
+      "n": 24,
+      "success_count": 7,
+      "success_rate": 0.2916666666666667,
+      "mean_completion_ratio": 0.611111111111111,
+      "mean_exec_dv_success": 3.3317868337424796,
+      "mean_replan_latency_s": null,
+      "max_tracking_err_m": 0.009341622415274682,
+      "total_tube_violations": 0,
+      "total_safety_violations": 0,
+      "blocked_violations": 8
+    },
+    "online_nbv": {
+      "n": 24,
+      "success_count": 16,
+      "success_rate": 0.6666666666666666,
+      "mean_completion_ratio": 0.7638888888888888,
+      "mean_exec_dv_success": 4.469561506715513,
+      "mean_replan_latency_s": 0.0035588191769255154,
+      "max_tracking_err_m": 0.011228871439983374,
+      "total_tube_violations": 0,
+      "total_safety_violations": 0,
+      "blocked_violations": 0
+    },
+    "online_mcts": {
+      "n": 24,
+      "success_count": 24,
+      "success_rate": 1.0,
+      "mean_completion_ratio": 1.0,
+      "mean_exec_dv_success": 3.914767647833413,
+      "mean_replan_latency_s": 1.5740704244332544,
+      "max_tracking_err_m": 0.012659828769484403,
+      "total_tube_violations": 0,
+      "total_safety_violations": 0,
+      "blocked_violations": 0
+    },
+    "online_milp": {
+      "n": 24,
+      "success_count": 1,
+      "success_rate": 0.041666666666666664,
+      "mean_completion_ratio": 0.06018518518518518,
+      "mean_exec_dv_success": 8.13098057253342,
+      "mean_replan_latency_s": 5.0109717810410075,
+      "max_tracking_err_m": 0.00466441525243782,
+      "total_tube_violations": 0,
+      "total_safety_violations": 0,
+      "blocked_violations": 0
+    },
+    "lb_vr_adp_online": {
+      "n": 24,
+      "success_count": 24,
+      "success_rate": 1.0,
+      "mean_completion_ratio": 1.0,
+      "mean_exec_dv_success": 3.3911154912282373,
+      "mean_replan_latency_s": 0.18633558544786952,
+      "max_tracking_err_m": 0.009341622415274682,
+      "total_tube_violations": 0,
+      "total_safety_violations": 0,
+      "blocked_violations": 0
+    }
+  }
+}

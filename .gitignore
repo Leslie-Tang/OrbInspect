@@ -25,6 +25,19 @@ data/results/*
 !data/results/adp_future_full_transform_radius080_20260812/**
 !data/results/high_coverage_key_targets_20260904/
 !data/results/high_coverage_key_targets_20260904/**
+!data/results/20261209_194838_ast_phase2/
+!data/results/20261209_194838_ast_phase2/**
+!data/results/20261209_194839_ast_phase3/
+!data/results/20261209_194839_ast_phase3/**
+
+# LaTeX intermediates under OrbInspectAST
+OrbInspectAST/*.aux
+OrbInspectAST/*.bbl
+OrbInspectAST/*.blg
+OrbInspectAST/*.log
+OrbInspectAST/*.out
+OrbInspectAST/*.spl
+OrbInspectAST/*.synctex.gz
 
 *.bag
 *.db3

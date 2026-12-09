@@ -74,6 +74,8 @@ setup(
             'orbinspect_guidance.ros_verification_campaign:main',
             'planned_trajectory_replay_node = '
             'orbinspect_guidance.planned_trajectory_replay_node:main',
+            'online_lb_vr_adp_node = '
+            'orbinspect_guidance.online_lb_vr_adp_node:main',
         ],
     },
 )

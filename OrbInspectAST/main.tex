@@ -1,0 +1,629 @@
+\documentclass[final,5p,times,twocolumn]{elsarticle}
+
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{stfloats}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+
+% Tight Elsevier two-column float packing (prevents orphan half-empty float pages)
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.88}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setlength{\dbltextfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!65!black,
+  citecolor=blue!65!black,
+  urlcolor=blue!65!black,
+  pdftitle={Lower-Bound-Guided Fortified Rollout Planning with Recursive Viability for Passive-Safe Orbital Inspection},
+  pdfauthor={Rugang Tang; Zheng Tan; Wenyu Yang; Xin Ning; Chih-Yung Wen}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{problem}{Problem}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\dv}{\Delta v}
+\newcommand{\dt}{\Delta t}
+\newcommand{\los}{\mathrm{LOS}}
+\newcommand{\fov}{\mathrm{FOV}}
+
+\journal{Aerospace Science and Technology}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Lower-Bound-Guided Fortified Rollout Planning with Recursive Viability for Passive-Safe Orbital Inspection}
+
+\author[polyu]{Rugang Tang}
+\author[polyu]{Zheng Tan\corref{cor1}}
+\ead{zheng-uav.tan@connect.polyu.hk}
+\author[polyu]{Wenyu Yang}
+\author[nwpu]{Xin Ning}
+\author[polyu]{Chih-Yung Wen}
+
+\cortext[cor1]{Corresponding author.}
+\affiliation[polyu]{organization={Department of Aeronautical and Aviation Engineering, The Hong Kong Polytechnic University},
+  addressline={Hung Hom},
+  city={Kowloon},
+  country={Hong Kong SAR}}
+\affiliation[nwpu]{organization={School of Astronautics, Northwestern Polytechnical University},
+  city={Xi'an},
+  postcode={710072},
+  state={Shaanxi},
+  country={China}}
+
+\begin{abstract}
+Autonomous on-orbit inspection of large space structures requires observing prescribed target sets under tightly coupled relative orbital dynamics, passive-abort free-drift safety, attitude slew limits, and time-varying solar illumination. Existing graph-based inspection planners either rely on fixed-duration transfers and static visibility models—inflating maneuver fuel consumption—or employ exhaustive search and mixed-integer solvers that scale poorly and cannot replan reliably during mid-mission contingencies. This paper proposes Lower-Bound-Guided Fortified Viability-Preserving Rollout Approximate Dynamic Programming (\texttt{LB-VR-ADP}) on a multi-mode directed graph of variable time-of-flight (TOF) passive-safe orbital arcs. To handle time-varying shadows and tight orbital deadlines without assuming base-policy sequential consistency, the planner combines a five-policy illumination-aware base portfolio with fortified incumbent tail carryover. To overcome exponential rollout branching, we derive an $O(|\mathcal{R}|M)$ dual-ascent fractional set-cover and shortest-path lower bound that enables lossless branch-and-bound pruning at fixed depth and a dual-frontier anytime best-first mode with provable real-time optimality-gap certificates. At the tracking layer, a discrete algebraic Lyapunov invariant tube certifies continuous-time full-mesh collision avoidance under nonlinear two-body+$J_2$ orbital perturbations, navigation noise, and thruster dispersion, triggering online replanning whenever contingency events threaten tail viability. Four formal theorems establish recursive viability and monotonic cost non-degradation, lossless pruning equivalence, anytime gap convergence, and continuous-time closed-loop tube safety. Across two 3D geometries—a modular servicing satellite and the 247,525-triangle NASA International Space Station (ISS) mesh—variable-TOF arcs reduce mean $\dv$ by 57.5\% relative to fixed-90~s transfers while rejecting 583--669 passive-drift-unsafe arcs per scenario. On scaled benchmarks up to 100 viewpoints and 18 required targets, \texttt{LB-VR-ADP} is the sole method achieving 100\% completion (18/18), delivering the lowest composite cost on all full-completion scales while running 1.4--3.1$\times$ faster than adaptive large neighborhood search (ALNS) and shielded Monte Carlo tree search (MCTS) and outperforming reactive next-best-view and mixed-integer linear programming (MILP, 0/18). In 24 closed-loop nonlinear $J_2$ contingency missions covering mid-mission target injection, dynamic keep-out invalidation, and shadow-inducing hold delays, event-triggered \texttt{LB-VR-ADP} achieves 100\% mission recovery (24/24 versus 29.2\% open-loop and 4.2\% MILP) at 0.186~s mean replanning latency—8.5$\times$ faster than MCTS while cutting executed $\dv$ by 13.3\%—with zero tracking-tube, keep-out, or mesh-clearance violations.
+\end{abstract}
+
+\begin{keyword}
+Orbital inspection \sep Approximate dynamic programming \sep Passive safety \sep Rollout planning \sep Illumination constraints \sep Online replanning
+\end{keyword}
+
+\end{frontmatter}
+
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+% ============================================================================
+
+Autonomous visual inspection is a foundational capability for on-orbit servicing, assembly, structural health monitoring, and anomaly diagnosis of complex space assets \cite{flores2014review,kimura2000inspection}. Free-flying inspectors operating near large orbital structures such as the International Space Station (ISS) or modular servicing satellites must observe prescribed structural components while respecting coupled relative orbital dynamics, sensor visibility geometry, thruster saturation, attitude slew rates, and stringent collision-avoidance mandates \cite{faghihi2022kinodynamic,nakka2022information,apodaca2025trajectory}. Unlike terrestrial robotic coverage where motion is roughly symmetric and lighting is static, close-proximity space operations introduce three tightly intertwined physical challenges:
+\begin{enumerate}
+  \item \emph{Fuel--time coupling in relative orbital motion:} Short rest-to-rest maneuvers fight natural Hill--Clohessy--Wiltshire (HCW) dynamics and consume excessive propellant, whereas variable time-of-flight (TOF) transfers allow the planner to exploit longer, lower-$\dv$ orbital arcs when schedule slack permits \cite{clohessy1960terminal,deka2023astrodynamics,hou2024relative}.
+  \item \emph{Passive-abort free-drift safety and continuous-time perturbation bounds:} In proximity operations around high-value space stations, active collision avoidance alone is insufficient; if thrusters fail mid-transfer, the unpowered relative drift trajectory must remain collision-free over a prescribed safety horizon \cite{damico2006proximity,breger2008safe}. Furthermore, nominal plans synthesized on linear HCW dynamics must retain provable continuous-time clearance when executed closed-loop under nonlinear two-body+$J_2$ gravity, navigation estimation noise, and actuator dispersion \cite{mayne2005robust,yang2024ast}.
+  \item \emph{Time-varying orbital illumination and mid-mission contingencies:} In low Earth orbit (LEO), the solar vector rotates in the local-vertical/local-horizontal (LVLH) frame at the orbital mean motion ($\approx 3.9^\circ/\mathrm{min}$), sweeping shadows across structural appendices and opening or closing valid optical observation windows during a single 30--60~min pass \cite{xiang2023ast,nakka2022information}. Simultaneously, real missions face online contingencies—such as newly requested anomaly targets, dynamic keep-out zones from visiting vehicles or robotic arms, or safing holds that shift arrival times into eclipse—requiring sub-second online replanning with certified mission viability.
+\end{enumerate}
+
+Existing orbital inspection planners address parts of this problem in isolation. Sampling-based kinodynamic planners \cite{faghihi2022kinodynamic,faghihi2023multiple,deka2023astrodynamics} and tomographic trajectory generators \cite{zhou2026tomographic} construct collision-free paths for aggregate surface coverage, but generally optimize offline without formal recursive viability guarantees for prescribed target identities under mid-mission re-tasking. Convex optimization and model predictive control (MPC) frameworks excel at continuous-time constraint enforcement and state-triggered keep-out zones \cite{weiss2015mpc,szmuk2020successive,malyuta2022convex,zhang2022ast}, yet struggle with the nonconvex combinatorial coupling of discrete viewpoint selection, set covering, and rotating shadow windows. Conversely, mixed-integer linear programs (MILPs) for covering/generalized traveling salesman problems (Set-TSP) \cite{current1989covering,noon1993gtsp} certify exact finite-graph optima on small static graphs, but suffer severe big-$M$ LP-relaxation degradation once multi-TOF arc modes and time-window visibility bins are introduced, routinely timing out before finding a single feasible route on graphs with 33--100 viewpoints.
+
+Rollout approximate dynamic programming (ADP) \cite{bertsekas1997combinatorial,bertsekas2020rollout} offers a compelling bridge between combinatorial lookahead and online tractability. However, classical single-base rollout suffers three critical limitations in time-varying orbital inspection: (i) its cost-improvement guarantee breaks down when time-varying illumination or resource budgets cause the base policy to lose sequential consistency or fail to complete ($\widehat{V}_0 = +\infty$); (ii) exhaustive $d$-step lookahead incurs $O(H B_{\max}^{d+1})$ complexity, becoming prohibitive for sub-second online replanning on multi-TOF graphs where branching factors reach $B_{\max} \approx 60\text{--}100$; and (iii) open-loop deterministic graph plans lack continuous-time perturbation invariance and closed-loop replanning triggers.
+
+To close these theoretical and engineering gaps, this paper develops \emph{Lower-Bound-Guided Fortified Viability-Preserving Rollout ADP} (\texttt{LB-VR-ADP}) integrated with a Lyapunov tracking-tube safety layer (Fig.~\ref{fig:architecture}). The specific contributions are:
+\begin{enumerate}
+  \item \emph{Multi-mode passive-safe orbital arc formulation with rotating illumination:} We construct a directed multi-TOF HCW arc library coupling variable transfer durations, exact closed-form HCW passive-abort free-drift auditing, attitude slew and exposure dwell gates, continuous-time Lyapunov-tube clearance, and time-varying LVLH solar illumination with full-mesh bounding-volume-hierarchy (BVH) shadowing.
+  \item \emph{Fortified multi-base rollout with admissible dual lower bounds (Theorems 1--3):} We introduce a five-policy illumination-aware base portfolio paired with fortified incumbent tail carryover, proving recursive mission viability and strict monotonic cost non-degradation \emph{without requiring base-policy sequential consistency} (Theorem~\ref{thm:viability}). We further derive a fast $O(|\mathcal{R}|M)$ dual-ascent fractional set-cover and shortest-path lower bound over cost, $\dv$, time, and hops, proving exact lossless pruning equivalence to exhaustive depth-$d$ rollout (Theorem~\ref{thm:pruning}) and an anytime dual-frontier best-first extension providing provable real-time optimality-gap certificates (Theorem~\ref{thm:anytime}).
+  \item \emph{Continuous-time Lyapunov tube clearance and event-triggered online replanning (Theorem 4):} Solving the discrete algebraic Lyapunov equation for the 20~Hz LQR tracker yields an exact positively invariant tracking ellipsoid under nonlinear two-body+$J_2$ residuals, navigation error, and thruster dispersion, establishing continuous-time full-mesh collision avoidance and event-triggered replanning viability (Theorem~\ref{thm:tube}).
+  \item \emph{Cross-geometry, multi-scale, and closed-loop validation:} We evaluate the full framework across both a modular servicing satellite and the 247,525-triangle NASA ISS mesh \cite{nasa_iss_gltf_model}, providing factorized causal ablations, astrodynamics physics ablations, scaled SOTA comparisons ($M \in \{33, 36, 60, 100\}$) against online NBV, ALNS, shielded MCTS, and time-varying HiGHS MILP, 24 closed-loop nonlinear $J_2$ contingency missions, and ROS~2 Jazzy / Gazebo Harmonic verification \cite{macenski2022ros2}.
+\end{enumerate}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/fig01_architecture.pdf}
+  \caption{Overview of the closed-loop \texttt{LB-VR-ADP} framework: (I) 3D spacecraft mesh and required-target set $\mathcal{K}$; (II) rectangular-FOV camera visibility, BVH occlusion, and rotating solar/shadow acceptance $G_j(t)$ forming the time- and resource-coupled state $s$; (III) multi-TOF HCW boundary-value synthesis audited for actuation/slew limits, continuous-time Lyapunov-tube clearance, and 600~s passive-abort free drift; (IV) dual-frontier anytime rollout ($\mathcal{O}_L,\mathcal{O}_U$) combining a five-policy portfolio $\mathcal{M}$, fortified tail carryover $\tilde{\pi}_k$, and $O(|\mathcal{R}|M)$ dual set-cover lower bounds certifying $L_{\mathrm{root}} \le V^\star(s) \le U$ (Theorems~1--3); and (V) 20~Hz LQR + nonlinear $J_2$ closed-loop tracking ($\norm{\mathbf{e}_r}_2 \le r_{\mathrm{tube}}^{\mathrm{cont}}$, Theorem~4) with event-triggered online replanning.}
+  \label{fig:architecture}
+\end{figure*}
+
+% ============================================================================
+\section{Related Work}
+\label{sec:related}
+% ============================================================================
+
+\emph{On-orbit inspection and view planning:} Early demonstrations such as STS-85 \cite{kimura2000inspection} and the ISS VERTIGO/SPHERES testbed \cite{tweddle2016facility} established vision-based proximity sensing, while robotic view-planning surveys formalized the coupling of camera range, incidence angle, occlusion, and motion cost \cite{scott2003view,englot2013three,bircher2016receding}. For external spacecraft structures, kinodynamic sampling methods generate full-coverage inspection tours for single and multiple inspectors \cite{faghihi2022kinodynamic,faghihi2023multiple}, later extended to optimal pose design \cite{faghihi2024pose}, astrodynamics-informed tree expansion \cite{deka2023astrodynamics}, coverage--energy trade-offs \cite{apodaca2025trajectory}, and tomographic trajectories \cite{zhou2026tomographic}. Information-based architectures explicitly couple illumination and visibility quality with multi-agent guidance \cite{nakka2022information}, while recent studies address non-cooperative target inspection \cite{maestrini2022guidance,wei2024cja}, formal safety synthesis \cite{hibbard2023coordinated}, and image shadow mitigation \cite{xiang2023ast}. In contrast to offline full-surface coverage planners, this work solves time-varying \emph{required-target} sequencing with real-time online replanning under rotating shadows and mid-mission contingencies.
+
+\emph{Relative orbital dynamics, passive safety, and perturbation robustness:} Linear HCW dynamics \cite{clohessy1960terminal,wertz2011space} underpin line-of-sight inspection transfers \cite{williams2002inspection}, China Space Station inspection orbits \cite{hou2024relative}, and cooperative station observation \cite{zhou2026formation}. To protect high-value space stations against propulsion faults, passive-abort safety ensures collision-free unpowered free drift via eccentricity/inclination vector separation \cite{damico2006proximity} or explicit drift-horizon verification \cite{breger2008safe}. Convex optimization and MPC frameworks enforce keep-out zones and state-triggered constraints in proximity rendezvous \cite{weiss2015mpc,szmuk2020successive,malyuta2022convex,zhang2022ast}, while sliding-mode and barrier-function approaches address state uncertainty and attitude--position safety coupling \cite{ames2017barrier,wabersich2023predictive,wang2024inspection,yang2024ast}. Tube-based robust control bounds closed-loop tracking errors within positively invariant ellipsoids under bounded disturbances \cite{mayne2005robust}; here we derive an explicit discrete Lyapunov tube for LQR tracking under nonlinear $J_2$, navigation, and actuation bounds and embed it directly into our continuous-time full-mesh clearance audit.
+
+\emph{Combinatorial routing, rollout ADP, and anytime heuristic search:} Selecting and sequencing viewpoints to cover prescribed targets generalizes the covering and generalized traveling salesman problems \cite{current1989covering,noon1993gtsp} with submodular coverage structure \cite{nemhauser1978submodular,chvatal1979greedy}. Modern metaheuristics such as adaptive large neighborhood search (ALNS) \cite{ropke2006alns} and mixed-integer solvers such as HiGHS \cite{huangfu2018highs} are widely used offline, whereas Monte Carlo tree search (MCTS/UCT) \cite{kocsis2006bandit} and anytime heuristic search \cite{likhachev2008anytime} support online decision making. Rollout and policy iteration \cite{bertsekas1996neuro,bertsekas1997combinatorial,bertsekas2005survey,bertsekas2017iterations,bertsekas2020rollout} have inspired learning-based spacecraft control \cite{kiumarsi2018survey,hu2021learning,tian2024proximity,vanwijk2024inspection,luo2025attitude,tang2025reachavoid,wijayatunga2025ast} and shielded policy execution \cite{achiam2017cpo,alshiekh2018shielding}. Unlike prior single-base deterministic rollout, \texttt{LB-VR-ADP} unifies fortified multi-base rollout with dual-ascent set-cover lower-bound pruning and dual-frontier anytime gap certification, enabling sub-second online recovery under orbital contingencies.
+
+% ============================================================================
+\section{System Dynamics, Illumination, and Multi-Mode Passive-Safe Orbital Arcs}
+\label{sec:system}
+% ============================================================================
+
+\subsection{Relative Planning Model vs. Nonlinear Two-Body+\texorpdfstring{$J_2$}{J2} Truth Dynamics}
+
+We model the inspected structure in the LVLH frame attached to a circular chief orbit of semi-major axis $a$ and mean motion $n = \sqrt{\mu_E / a^3}$, with axes radial ($\hat{\mathbf{x}}$), along-track ($\hat{\mathbf{y}}$), and orbit-normal ($\hat{\mathbf{z}}$). Let $\mathbf{x} = [\mathbf{r}^{\mathsf{T}}, \mathbf{v}^{\mathsf{T}}]^{\mathsf{T}} \in \R^6$ denote the chaser relative state and $\mathbf{u} \in \R^3$ the commanded control acceleration. Arc synthesis uses the linear HCW dynamics \cite{clohessy1960terminal}:
+\begin{equation}
+  \dot{\mathbf{x}} = A_{\mathrm{HCW}}\mathbf{x} + B\mathbf{u},
+  \label{eq:hcw}
+\end{equation}
+with $A_{\mathrm{HCW}} = \begin{bmatrix}0 & I_3 \\ K_n & C_n\end{bmatrix}$, $B = \begin{bmatrix}0 \\ I_3\end{bmatrix}$, $K_n = \mathrm{diag}(3n^2, 0, -n^2)$, and $C_n = \begin{bmatrix}0 & 2n & 0 \\ -2n & 0 & 0 \\ 0 & 0 & 0\end{bmatrix}$. Fourth-order Runge--Kutta (RK4) integration over piecewise-constant acceleration with step $\dt$ yields the linear discrete map $\mathbf{x}_{k+1} = \widetilde{A}_d \mathbf{x}_k + \widetilde{B}_d \mathbf{u}_k$. For unpowered free-drift propagation ($\mathbf{u} = \mathbf{0}$), we use the exact closed-form HCW state transition matrix $\Phi_{\mathrm{HCW}}(t) = e^{A_{\mathrm{HCW}}t}$, reducing passive-safety audit cost by an order of magnitude without integration drift.
+
+Closed-loop validation propagates both chief ($\mathbf{R}_c, \mathbf{V}_c$) and chaser ($\mathbf{R}_s, \mathbf{V}_s$) inertially in Earth-centered inertial (ECI) coordinates under nonlinear two-body+$J_2$ gravity:
+\begin{equation}
+  \ddot{\mathbf{R}} = -\frac{\mu_E}{\norm{\mathbf{R}}_2^3}\mathbf{R}
+  - \frac{3 J_2 \mu_E R_E^2}{2\norm{\mathbf{R}}_2^5}
+  \begin{bmatrix}
+    R_x(1 - 5 R_z^2/\norm{\mathbf{R}}_2^2)\\
+    R_y(1 - 5 R_z^2/\norm{\mathbf{R}}_2^2)\\
+    R_z(3 - 5 R_z^2/\norm{\mathbf{R}}_2^2)
+  \end{bmatrix}
+  + \mathbf{u}_{\mathrm{ECI}},
+  \label{eq:nl-j2}
+\end{equation}
+with $\mu_E = 3.986004418\times 10^{14}\,\mathrm{m}^3/\mathrm{s}^2$, $R_E = 6378137\,\mathrm{m}$, $J_2 = 1.08262668\times 10^{-3}$, and inclination $51.64^\circ$. Mapping ECI states into the instantaneous osculating LVLH frame yields the true relative state and quantifies the workspace orbital residual bound $\bar{w}_{\mathrm{orb}} \ge \norm{\mathbf{a}_{\mathrm{NL}+J_2} - \mathbf{a}_{\mathrm{HCW}}}_2$ across a full $J_2$-perturbed chief orbit.
+
+\subsection{Time-Varying Orbital Illumination and Camera Visibility}
+
+Let $\mathcal{T} = \{1,\dots,N\}$ index area-weighted surface samples $\{(\mathbf{p}_i,\mathbf{n}_i,\Delta A_i)\}_{i=1}^N$ on the 3D triangle mesh $\mathcal{O}$, and let $\mathcal{K} \subseteq \mathcal{T}$ denote the prescribed required-target set. A candidate viewpoint $c_j = (\bar{\mathbf{r}}_j, \bar{\mathbf{b}}_j)$ specifies position $\bar{\mathbf{r}}_j \in \R^3$ and unit boresight $\bar{\mathbf{b}}_j \in \mathbb{S}^2$. Sample $i$ is \emph{geometrically visible} from $c_j$ if its range lies in $[r_{\min}^{\mathrm{cam}}, r_{\max}^{\mathrm{cam}}]$, its horizontal/vertical projections lie inside the rectangular field of view $(\alpha_{\max}^{\mathrm{h}}, \alpha_{\max}^{\mathrm{v}})$, its viewing incidence satisfies $\arccos((\bar{\mathbf{r}}_j - \mathbf{p}_i)^{\mathsf{T}}\mathbf{n}_i / \norm{\bar{\mathbf{r}}_j - \mathbf{p}_i}_2) \le \theta_{\max}$, and the open segment $(\bar{\mathbf{r}}_j, \mathbf{p}_i)$ does not intersect any triangle of $\mathcal{O}$ in a deterministic median-split BVH.
+
+Unlike static inspection models, orbital motion rotates the inertially fixed solar direction in LVLH at rate $-n$ about $\hat{\mathbf{z}}$:
+\begin{equation}
+  \hat{\mathbf{s}}(t) =
+  \begin{bmatrix}
+    \cos\beta_{\odot}\cos(\phi_0 - nt) \\
+    \cos\beta_{\odot}\sin(\phi_0 - nt) \\
+    \sin\beta_{\odot}
+  \end{bmatrix},
+  \label{eq:sun-vec}
+\end{equation}
+where $\beta_{\odot}$ is the solar beta angle and $\phi_0$ is the initial phase. Earth's cylindrical umbra occurs when $\hat{s}_x(t) < 0$ and $a\sqrt{\hat{s}_y(t)^2 + \hat{s}_z(t)^2} < R_E$. Outside eclipse, sample $i$ is \emph{optically accepted} from $c_j$ at arrival time $t$ if: (i) it is geometrically visible; (ii) solar surface incidence satisfies $\mathbf{n}_i^{\mathsf{T}}\hat{\mathbf{s}}(t) \ge \cos\theta_{\odot}^{\max}$; (iii) the solar shadow ray from $\mathbf{p}_i + \epsilon_n\mathbf{n}_i$ along $\hat{\mathbf{s}}(t)$ is unobstructed by $\mathcal{O}$ in the BVH; and (iv) camera anti-glare exclusion holds: $\bar{\mathbf{b}}_j^{\mathsf{T}}\hat{\mathbf{s}}(t) \le \cos\psi_{\mathrm{excl}}$. Let $G_j(t) \subseteq \mathcal{K}$ denote the resulting time-varying accepted target set, discretized over bins of width $\Delta t_{\mathrm{bin}}$ for exact window-union queries.
+
+\subsection{Variable-TOF Passive-Safe Orbital Arcs (Multi-Mode SOOAs)}
+
+Rather than restricting transfers to a single fixed duration, each directed candidate pair $(i, j)$ is evaluated across a discrete set of transfer durations $\tau \in \mathcal{T}_{\mathrm{tof}}$ (e.g., $\{90, 180, 300, 450\}\,\mathrm{s}$). For a given mode $\tau = K\dt$, the minimum-energy piecewise-constant HCW boundary-value problem steering $\mathbf{x}_i^{\mathrm{src}}$ to rest at $\bar{\mathbf{x}}_j = [\bar{\mathbf{r}}_j^{\mathsf{T}}, \mathbf{0}^{\mathsf{T}}]^{\mathsf{T}}$ has closed-form solution
+\begin{equation}
+  \mathbf{U}_{ij,\tau}^\star = \mathcal{B}_K^{\mathsf{T}}(\mathcal{B}_K\mathcal{B}_K^{\mathsf{T}})^{-1}\bigl(\bar{\mathbf{x}}_j - \widetilde{A}_d^K \mathbf{x}_i^{\mathrm{src}}\bigr),
+  \label{eq:bvp}
+\end{equation}
+where $\mathcal{B}_K = [\widetilde{A}_d^{K-1}\widetilde{B}_d, \dots, \widetilde{B}_d] \in \R^{6 \times 3K}$. Each candidate arc $\mathsf{a}_{ij,\tau}$ is admitted ($\chi_{ij,\tau} = 1$) if and only if it passes five deterministic audits:
+\begin{enumerate}
+  \item \emph{Kinematic and terminal bounds:} $\max_k\norm{\mathbf{u}_k}_2 \le u_{\max}$, $\max_k\norm{\mathbf{v}_k}_2 \le v_{\max}$, $e^r \le \varepsilon_r$, and $e^v \le \varepsilon_v$.
+  \item \emph{Attitude slew and dwell feasibility:} $\Delta\theta(\bar{\mathbf{b}}_i,\bar{\mathbf{b}}_j)/\omega_{\max} + t_{\mathrm{dwell}} \le \tau$.
+  \item \emph{Continuous-time Lyapunov-tube clearance:} Using the tube radius $r_{\mathrm{tube}}^{\mathrm{cont}}$ from Theorem~\ref{thm:tube}, every segment $[\mathbf{r}_k, \mathbf{r}_{k+1}]$ satisfies
+  \begin{equation}
+    \begin{aligned}
+    \min\bigl(d_{\mathcal{O}}(\mathbf{r}_k), d_{\mathcal{O}}(\mathbf{r}_{k+1})\bigr)
+    &- \frac{1}{2}\norm{\mathbf{r}_{k+1}-\mathbf{r}_k}_2 - \frac{1}{8}a_{\max}^{\mathrm{nom}}\dt^2 \\
+    &\ge r_{\mathrm{veh}} + d_{\mathrm{safe}} + r_{\mathrm{tube}}^{\mathrm{cont}},
+    \end{aligned}
+    \label{eq:tube-clear}
+  \end{equation}
+  and has zero BVH triangle-segment intersection. To accelerate 247k-triangle ISS audits without sacrificing exactness, we introduce exact AABB cutoff queries returning $\min(d_{\mathcal{O}}(\mathbf{r}), c_{\mathrm{cut}})$ by pruning every BVH subtree farther than $c_{\mathrm{cut}}$.
+  \item \emph{Passive-abort free-drift safety:} From strided arc states $\mathbf{x}_k$, unpowered HCW drift $\mathbf{x}_k^{\mathrm{drift}}(s) = \Phi_{\mathrm{HCW}}(s)\mathbf{x}_k$ is audited over $s \in [0, T_{\mathrm{drift}}]$ (here $T_{\mathrm{drift}} = 600\,\mathrm{s}$) against the same continuous-time tube clearance, requiring $\rho_{ij,\tau} \ge 0$.
+\end{enumerate}
+Each admissible arc carries stage cost $\ell(i,j,\tau) = \lambda_v \dv_{ij,\tau} + \lambda_t \tau + \lambda_e e_{ij,\tau}^{\mathrm{rms}} + \lambda_a$, explicitly trading maneuver fuel $\dv$ against mission time $\tau$.
+
+\begin{problem}[Time- and Resource-Coupled Multi-Mode Orbital Inspection]
+\label{prob:mm-sooa}
+Given candidate nodes $\{0, 1, \dots, M\}$, audited multi-mode arcs $\mathcal{A}$, required target set $\mathcal{K}$, time-varying visibility $G_j(t)$, and budgets $(H, B_{\dv}, B_T)$, find a simple sequence $\pi = ((v_1,\tau_1),\dots,(v_L,\tau_L))$ with $L \le H$ minimizing $J(\pi) = \sum_{k=1}^L \ell(v_{k-1}, v_k, \tau_k)$ ($v_0 = 0$) subject to $(v_{k-1},v_k,\tau_k) \in \mathcal{A}$, $\sum_{k=1}^L \dv_k \le B_{\dv}$, $t_L = \sum_{k=1}^L \tau_k \le B_T$, no node revisits, and $\mathcal{K} \subseteq \bigcup_{k=1}^L G_{v_k}(t_k)$. Safe zero-gain transit arcs are permitted.
+\end{problem}
+
+% ============================================================================
+\section{Lower-Bound-Guided Fortified Rollout ADP and Theoretical Guarantees}
+\label{sec:algorithm}
+% ============================================================================
+
+\subsection{Time- and Resource-Coupled Markov Decision State}
+
+To capture source-dependent HCW transfers, rotating solar illumination, and cumulative fuel/time limits, the Markov state is defined as
+\begin{equation}
+  s_k = \bigl(j_k,\; \mathbf{m}_k,\; \boldsymbol{\beta}_k,\; t_k,\; b_{\dv,k},\; b_{T,k},\; h_k\bigr),
+  \label{eq:state}
+\end{equation}
+where $j_k \in \{0,\dots,M\}$ is the current node, $\mathbf{m}_k \in \{0,1\}^{|\mathcal{K}|}$ is the covered required-target bitmask, $\boldsymbol{\beta}_k \in \{0,1\}^M$ is the visited-node mask, $t_k$ is orbital clock time, and $(b_{\dv,k}, b_{T,k}, h_k)$ are the remaining $\dv$, time, and hop budgets. An action $a = (j',\tau)$ is admissible ($a \in \mathcal{U}_s(s_k)$) iff $(j_k, j', \tau) \in \mathcal{A}$, $\beta_{j',k}=0$, $h_k > 0$, $\dv \le b_{\dv,k}$, and $\tau \le b_{T,k}$. The deterministic transition $s_{k+1} = f(s_k, a)$ updates $j_{k+1} = j'$, $t_{k+1} = t_k + \tau$, $\mathbf{m}_{k+1} = \mathbf{m}_k \lor \mathbf{1}_{G_{j'}(t_{k+1})}$, $\boldsymbol{\beta}_{k+1} = \boldsymbol{\beta}_k \lor \mathbf{e}_{j'}$, and decrements $(b_{\dv}, b_T, h)$. The exact constrained optimal cost-to-go $V^\star(s)$ satisfies $V^\star(s)=0$ if $\Gamma_{\mathcal{K}}(\mathbf{m})=1$, $V^\star(s)=+\infty$ if $h=0$ or $\mathcal{U}_s(s)=\varnothing$, and $V^\star(s)=\min_{a \in \mathcal{U}_s(s)} [\ell(s,a)+V^\star(f(s,a))]$ otherwise.
+
+\subsection{Illumination-Aware Base Portfolio and Fortified Rollout}
+
+A central finding of our time-varying study is that single myopic base heuristics frequently fail under rotating shadows: fuel-greedy heuristics rush to shadowed viewpoints prematurely (consuming them without credit), whereas slow-TOF heuristics miss closing terminator deadlines. We therefore equip \texttt{LB-VR-ADP} with a deterministic five-policy base portfolio $\mathcal{M} = \{\mu_1, \dots, \mu_5\}$:
+\begin{enumerate}
+  \item \emph{Cost-ratio greedy} ($\mu_1$): maximizes immediate gain per stage cost $g_{\mathcal{K}}(s,a)/\max(\epsilon, \ell(s,a))$.
+  \item \emph{MRV / closing-deadline heuristic} ($\mu_2$): weights unmet targets by view rarity and inverse deadline slack, explicitly penalizing zero-gain arrival at nodes whose sunlit window opens later (preventing premature ``view burning'').
+  \item \emph{Shadow-aware shortest connector} ($\mu_3$): routes along minimum-cost non-burning transit paths toward nodes with future sunlit windows.
+  \item \emph{Window-pacing heuristic} ($\mu_4$): synchronizes variable-TOF duration with opening and closing sunlit intervals, selecting fuel-efficient longer TOFs when pacing toward future sunlit windows.
+  \item \emph{Earliest-deadline-first fast-TOF} ($\mu_5$): selects minimum-TOF transfers to capture imminent closing shadow deadlines (e.g., multi-target ISS terminator passes) before relaxing to slower low-$\dv$ arcs.
+\end{enumerate}
+
+Let $\widehat{V}_0^{\mathcal{M}}(s) = \min_{\mu \in \mathcal{M}} \widehat{V}_0^\mu(s)$ denote the best certified completion cost across $\mathcal{M}$ (or $+\infty$ if all policies fail). At decision step $k$, \texttt{LB-VR-ADP} maintains a \emph{fortified incumbent tail} $\tilde{\pi}_k$ carried from step $k-1$ (verified against the current state and active graph) with cost $U_k^{\mathrm{inc}} = J(\tilde{\pi}_k)$, initializing the upper bound $U_k \gets \min(U_k^{\mathrm{inc}}, \widehat{V}_0^{\mathcal{M}}(s_k))$ and best complete route $\pi_k^\star$.
+
+\begin{theorem}[Fortified Multi-Base Recursive Viability and Monotonicity]
+\label{thm:viability}
+Consider Problem~\ref{prob:mm-sooa} with deterministic transitions and any finite portfolio $\mathcal{M}$ of base policies (not required to be sequentially consistent). Suppose at step $0$ the fortified lookahead returns a finite certified route $\pi_0^\star$ with cost $U_0 < +\infty$. Then repeated fortified replanning (carrying forward $\tilde{\pi}_{k+1} = \pi_k^\star[1:]$ and replacing $\pi_k^\star$ only by strictly lower-cost verified complete routes) guarantees:
+\begin{enumerate}
+  \item \emph{(Recursive Viability)} Every replanning step $k$ retains a finite certified completion within $(H, B_{\dv}, B_T)$ and reaches $\Gamma_{\mathcal{K}}(\mathbf{m}_L) = 1$ in $L \le H$ admissible steps.
+  \item \emph{(Monotonic Cost Improvement)} The realized mission cost satisfies
+  \begin{equation}
+    J_{\mathrm{LB\text{-}VR}} \le U_0 \le \min_{\mu \in \mathcal{M}} \widehat{V}_0^\mu(s_0),
+    \label{eq:thm1}
+  \end{equation}
+  holding identically under both fixed-depth lookahead and arbitrary anytime compute-budget truncation $\tau_{\mathrm{comp}} > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We proceed by induction on step $k$. At $k=0$, $U_0 < +\infty$ guarantees $\pi_0^\star$ is an admissible sequence from $s_0$ reaching $\Gamma_{\mathcal{K}} = 1$ within $(H, B_{\dv}, B_T)$. Assume at step $k$ that $\tilde{\pi}_k$ is a verified admissible completion from $s_k$ with remaining cost $U_k^{\mathrm{inc}} = J(\tilde{\pi}_k) < +\infty$. Because the lookahead initializes $(\pi_k^\star, U_k) \gets (\tilde{\pi}_k, U_k^{\mathrm{inc}})$ and updates only upon certifying a complete admissible route with cost strictly below $U_k$, the returned route $\pi_k^\star$ at step $k$ is valid from $s_k$ with $U_k = J(\pi_k^\star) \le U_k^{\mathrm{inc}}$ regardless of whether base policies are sequentially consistent or search terminates early at $\tau_{\mathrm{comp}}$. Executing the first action $a_k^\star = \pi_k^\star[0]$ yields $s_{k+1} = f(s_k, a_k^\star)$, and the suffix $\tilde{\pi}_{k+1} = \pi_k^\star[1:]$ remains admissible from $s_{k+1}$ with cost $U_{k+1}^{\mathrm{inc}} = U_k - \ell(s_k, a_k^\star) < +\infty$ and remaining hop budget $h_{k+1} = h_k - 1$. Since $h_k$ strictly decreases and $\Gamma_{\mathcal{K}}=1$ holds once $\tilde{\pi}_k$ empties, termination occurs at some $L \le H$ with $U_L^{\mathrm{inc}} = 0$. Summing the step inequality $\ell(s_k, a_k^\star) = U_k - U_{k+1}^{\mathrm{inc}} \le U_k^{\mathrm{inc}} - U_{k+1}^{\mathrm{inc}}$ over $k = 0,\dots,L-1$ telescopes to $J_{\mathrm{LB\text{-}VR}} = \sum_{k=0}^{L-1} \ell(s_k, a_k^\star) \le U_0 - U_L^{\mathrm{inc}} = U_0 \le \min_{\mu \in \mathcal{M}}\widehat{V}_0^\mu(s_0)$.
+\end{proof}
+
+\subsection{Admissible Dual Set-Cover Lower Bound and Lossless Pruning}
+
+Let $\mathcal{R}(s) = \mathcal{K} \setminus \operatorname{supp}(\mathbf{m})$ be the unmet required targets at state $s$, and let $\underline{d}_J(u,v)$, $\underline{d}_{\dv}(u,v)$, and $\underline{d}_T(u,v)$ denote precomputed all-pairs Dijkstra shortest paths on $\mathcal{A}$ for cost, $\dv$, and time, respectively. Define the future-reachable covering node set for each $r \in \mathcal{R}(s)$:
+\begin{equation}
+  \begin{aligned}
+  \mathcal{C}_r(s) = \Bigl\{v \in \mathcal{V}_{\mathrm{unvis}}(\boldsymbol{\beta}) :{}&
+  \underline{d}_{\dv}(j,v) \le b_{\dv},\;
+  \underline{d}_T(j,v) \le b_T,\\
+  &\; r \in \overline{G}_v(s)\Bigr\},
+  \end{aligned}
+  \label{eq:cover-set}
+\end{equation}
+where $\overline{G}_v(s) = \bigcup_{t' \in [t + \underline{d}_T(j,v),\, t + b_T]} G_v(t')$ is the exact future visibility union over node $v$'s reachable arrival window. For each active node $v \in \bigcup_{r}\mathcal{C}_r(s)$, let $c_{\mathrm{in}}(v;s) = \min_{u \in \{j\} \cup (\mathcal{V}_{\mathrm{unvis}}(\boldsymbol{\beta})\setminus\{v\}),\,\tau} \ell(u,v,\tau)$ be the minimum incoming cost from valid predecessors (and analogously $\dv_{\mathrm{in}}(v;s)$, $\tau_{\mathrm{in}}(v;s)$).
+
+Consider the integer set-cover relaxation $\min_{x_v \in \{0,1\}} \sum_v c_{\mathrm{in}}(v;s) x_v$ subject to $\sum_{v \in \mathcal{C}_r(s)} x_v \ge 1$ for all $r \in \mathcal{R}(s)$, and its linear-programming dual:
+\begin{equation}
+  \max_{y_r \ge 0} \sum_{r \in \mathcal{R}(s)} y_r \quad\text{s.t.}\quad
+  \sum_{r : v \in \mathcal{C}_r(s)} y_r \le c_{\mathrm{in}}(v;s) \;\;\forall v.
+  \label{eq:dual-sc}
+\end{equation}
+Ordering $r \in \mathcal{R}(s)$ by increasing $|\mathcal{C}_r(s)|$ and greedily raising $y_r = \min_{v \in \mathcal{C}_r(s)} \sigma_v$ while decrementing residual node slacks $\sigma_v \gets \sigma_v - y_r$ yields a dual-feasible vector in $O(|\mathcal{R}|M)$ time with dual value $\underline{V}_{\mathrm{DSC}}(s) = \sum_r y_r$. Combining with the shortest-path bottleneck bound $\underline{V}_{\mathrm{SP}}(s) = \max_{r \in \mathcal{R}(s)} \min_{v \in \mathcal{C}_r(s)} \underline{d}_J(j,v)$ gives
+\begin{equation}
+  \underline{V}(s) = \max\bigl(\underline{V}_{\mathrm{SP}}(s),\; \underline{V}_{\mathrm{DSC}}(s)\bigr),
+  \label{eq:admissible-lb}
+\end{equation}
+with identical constructions for $\underline{\dv}(s)$, $\underline{T}(s)$, and unit-weight hop bound $\underline{h}(s) = \lceil \underline{h}_{\mathrm{DSC}}(s) \rceil$. If any $\mathcal{C}_r(s) = \varnothing$, or $\underline{\dv}(s) > b_{\dv}$, $\underline{T}(s) > b_T$, or $\underline{h}(s) > h$, we set $\underline{V}(s) = +\infty$.
+
+\begin{theorem}[Admissibility and Lossless Pruning Equivalence]
+\label{thm:pruning}
+For every state $s$:
+\begin{enumerate}
+  \item \emph{(Admissibility)} $\underline{V}(s) \le V^\star(s)$ (and $\underline{V}(s) = +\infty \implies V^\star(s) = +\infty$).
+  \item \emph{(Lossless Pruning Equivalence)} Let $\widehat{V}_d^{\mathrm{exh}}(s_0)$ be the value returned by exhaustive depth-$d$ fortified multi-base rollout and $\widehat{V}_d^{\mathrm{LB}}(s_0)$ the value when discarding every prefix node $s'$ with $g(s') + \underline{V}(s') \ge U$ against the current best certified upper bound $U$. Then $\widehat{V}_d^{\mathrm{LB}}(s_0) = \widehat{V}_d^{\mathrm{exh}}(s_0)$ identically.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Let $\pi$ be any feasible completion from $s$ visiting distinct unvisited nodes $S \subseteq \mathcal{V}_{\mathrm{unvis}}(\boldsymbol{\beta})$ with arrival times $t_v \in [t+\underline{d}_T(j,v), t+b_T]$. For each $r \in \mathcal{R}(s)$, $\pi$ must visit some $v_r \in \mathcal{C}_r(s)$, so $J(\pi) \ge \underline{d}_J(j,v_r) \ge \min_{v \in \mathcal{C}_r(s)} \underline{d}_J(j,v)$, yielding $J(\pi) \ge \underline{V}_{\mathrm{SP}}(s)$. Moreover, every $v \in S$ is entered once from a valid predecessor in $\{j\} \cup (\mathcal{V}_{\mathrm{unvis}}(\boldsymbol{\beta})\setminus\{v\})$, so $J(\pi) \ge \sum_{v \in S} c_{\mathrm{in}}(v;s)$. Because dual-ascent maintains $\sigma_v \ge 0$ at every step, $\sum_{r: v \in \mathcal{C}_r(s)} y_r = c_{\mathrm{in}}(v;s) - \sigma_v \le c_{\mathrm{in}}(v;s)$; by weak LP duality, $\underline{V}_{\mathrm{DSC}}(s) = \sum_r y_r \le \sum_{v \in S} c_{\mathrm{in}}(v;s) \le J(\pi)$. Taking the maximum over $\underline{V}_{\mathrm{SP}}$ and $\underline{V}_{\mathrm{DSC}}$ and minimizing over all feasible $\pi$ establishes $\underline{V}(s) \le V^\star(s)$, and identically for $\underline{\dv}$, $\underline{T}$, and $\underline{h}$.
+(2) Any complete route passing through a pruned prefix state $s'$ at depth $k \le d$ has total cost $g(s') + J(\pi_{\mathrm{tail}}) \ge g(s') + V^\star(s') \ge g(s') + \underline{V}(s') \ge U$. Since $U$ is already realized by a certified route in the depth-$d$ fortified search, pruning $s'$ cannot discard any strictly improving route; hence $\widehat{V}_d^{\mathrm{LB}}(s_0) = \widehat{V}_d^{\mathrm{exh}}(s_0)$.
+\end{proof}
+
+\subsection{Dual-Frontier Anytime Search and Optimality-Gap Certificate}
+
+On large multi-TOF graphs ($M = 60\text{--}100$, branching $B_{\max} > 60$), fixed-depth trees still grow rapidly. Algorithm~\ref{alg:lb-vr-adp} therefore introduces a \emph{dual-frontier anytime best-first} scheduler under a strict per-decision compute budget $\tau_{\mathrm{comp}}$ (e.g., $0.25\,\mathrm{s}$). Two synchronized heaps index the same open frontier $\mathcal{O}$:
+\begin{itemize}
+  \item \emph{Lower-Bound Queue $\mathcal{O}_L$}, keyed by admissible $f(n) = g(n) + \underline{V}(s_n)$ to raise the root lower bound $L_{\mathrm{root}}$; and
+  \item \emph{Focal Progress Queue $\mathcal{O}_U$}, keyed by $(|\mathcal{R}(s_n)|, g(n) + 1.25\underline{V}(s_n) - \kappa_t t_n)$ to dive immediately toward viable completions when $U = +\infty$ and tighten $U$ rapidly once $U < +\infty$.
+\end{itemize}
+Whenever the initial portfolio yields $U = +\infty$ on large shadowed graphs, a deterministic \emph{window-ordered Set-Cover dive} constructs a simultaneous $(v,t)$-bin hitting set ordered by sunlit intervals and connected via unvisited bridges. Every newly discovered certified incumbent $\pi^\star$ is immediately refined by a millisecond \emph{fortified multi-TOF and suffix polish}—running exact coverage-prioritized multi-TOF timing dynamic programming along the node sequence, redundant-hop shortcutting, verified 2-opt/1-relocate moves, and single-viewpoint Set-TSP substitutions—strictly accepting only verified lower-cost admissible routes. Because every polished route is verified from $s_k$, Theorems~\ref{thm:viability}--\ref{thm:anytime} remain strictly intact while tightening $U$ and accelerating lower-bound pruning.
+
+\begin{algorithm}[t]
+\caption{Dual-Frontier Anytime \texttt{LB-VR-ADP} Step}
+\label{alg:lb-vr-adp}
+\begin{algorithmic}[1]
+\Require State $s_k$, active problem $\mathcal{P}_k$, carried tail $\tilde{\pi}_k$, budget $\tau_{\mathrm{comp}}$
+\State Verify $\tilde{\pi}_k$ on $(\mathcal{P}_k, s_k)$; initialize $(\pi^\star, U)$ from $\min(\tilde{\pi}_k, \mathcal{M}(s_k))$
+\State \textbf{if} $U = +\infty$ \textbf{then} seed $(\pi^\star, U)$ via window-ordered Set-Cover dive
+\State \textbf{if} $U < +\infty$ \textbf{then} polish $(\pi^\star, U)$ via exact multi-TOF DP + local suffix moves
+\State Compute $\underline{V}(s_k)$; if $\underline{V}(s_k)=+\infty$, \Return infeasible
+\State Push root $n_0$ into $\mathcal{O}_L$ (key $f=\underline{V}(s_k)$) and $\mathcal{O}_U$; set $L_{\mathrm{trunc}} \gets +\infty$
+\While{$\mathcal{O}_L \ne \varnothing$ \textbf{and} elapsed $< \tau_{\mathrm{comp}}$}
+  \State Pop stale closed entries from $\mathcal{O}_L$; \textbf{if} $\min \mathcal{O}_L \ge U$ \textbf{then break}
+  \State Select $n$ from $\mathcal{O}_U$ (if $U=\infty$ or $2/3$ of steps) else from $\mathcal{O}_L$; mark closed
+  \If{$f(n) \ge U$} \textbf{continue} \EndIf
+  \State Evaluate fast base subset from $s_n$; update $(\pi^\star, U)$ if improved
+  \If{$\mathrm{depth}(n) \ge d_{\max}$} $L_{\mathrm{trunc}} \gets \min(L_{\mathrm{trunc}}, f(n))$; \textbf{continue} \EndIf
+  \For{each $a \in \mathcal{U}_s(s_n)$}
+    \State $s' \gets f(s_n, a)$, $g' \gets g(n) + \ell(s_n, a)$
+    \If{$\Gamma_{\mathcal{K}}(\mathbf{m}') = 1$ \textbf{and} $g' < U$} update $(\pi^\star, U)$ \textbf{continue} \EndIf
+    \State Compute $\underline{V}(s')$; \textbf{if} $g' + \underline{V}(s') < U$ \textbf{then} push $n'$ to $\mathcal{O}_L, \mathcal{O}_U$
+  \EndFor
+\EndWhile
+\State $L_{\mathrm{root}} \gets \min\bigl(U, \max(\underline{V}(s_k), \min(L_{\mathrm{trunc}}, \min_{n \in \mathcal{O}_L} f(n)))\bigr)$
+\State \Return $a_k^\star = \pi^\star[0]$, tail $\pi^\star[1:]$, and certified gap $\varepsilon_{\mathrm{gap}} = (U - L_{\mathrm{root}})/L_{\mathrm{root}}$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{theorem}[Anytime Real-Time Suboptimality Certificate]
+\label{thm:anytime}
+For any compute budget $\tau_{\mathrm{comp}} > 0$ at state $s_k$, Algorithm~\ref{alg:lb-vr-adp} maintains $L_{\mathrm{root}} \le V^\star(s_k) \le U$. Consequently, whenever $U < +\infty$ and $L_{\mathrm{root}} > 0$, the returned gap satisfies
+\begin{equation}
+  \frac{U - V^\star(s_k)}{V^\star(s_k)} \le \varepsilon_{\mathrm{gap}}(s_k) = \frac{U - L_{\mathrm{root}}}{L_{\mathrm{root}}},
+  \label{eq:gap}
+\end{equation}
+tightens monotonically as $\tau_{\mathrm{comp}}$ increases, and certifies exact finite-graph optimality ($\varepsilon_{\mathrm{gap}} = 0$, $U = V^\star(s_k)$) whenever $\mathcal{O}_L$ empties or $\min_{n \in \mathcal{O}_L} f(n) \ge U$ without depth truncation.
+\end{theorem}
+
+\begin{proof}
+Every feasible completion $\pi$ from $s_k$ either passes through some unexpanded node $n \in \mathcal{O}_L \cup \mathcal{O}_{\mathrm{trunc}}$ (in which case $J(\pi) \ge g(n) + V^\star(s_n) \ge f(n) \ge L_{\mathrm{root}}$ by Theorem~\ref{thm:pruning}), or was pruned only because its prefix satisfied $f(n') \ge U \ge L_{\mathrm{root}}$, or reached the goal directly with $J(\pi) \ge U$. Hence $L_{\mathrm{root}} \le V^\star(s_k) \le U$, giving $(U - V^\star)/V^\star \le (U - L_{\mathrm{root}})/L_{\mathrm{root}} = \varepsilon_{\mathrm{gap}}$. Because $U$ is non-increasing and $L_{\mathrm{root}}$ is non-decreasing across iterations, $\varepsilon_{\mathrm{gap}}$ shrinks monotonically and vanishes when the frontier closes.
+\end{proof}
+
+\subsection{Lyapunov Tracking Tube and Event-Triggered Online Replanning}
+
+During closed-loop execution at control period $\dt_c$ (10--20~Hz), the discrete CW LQR controller applies $\mathbf{u}_k = \mathbf{u}_k^{\mathrm{ff}} - K_d (\hat{\mathbf{x}}_k - \mathbf{x}_k^{\mathrm{nom}})$, where $\hat{\mathbf{x}}_k = \mathbf{x}_k + [\delta\mathbf{r}_k^{\mathsf{T}}, \delta\mathbf{v}_k^{\mathsf{T}}]^{\mathsf{T}}$ carries bounded navigation noise ($\norm{\delta\mathbf{r}_k}_2 \le \bar{e}_r$, $\norm{\delta\mathbf{v}_k}_2 \le \bar{e}_v$), and the plant experiences bounded orbital ($J_2$+nonlinear) and thruster acceleration disturbances $\norm{\mathbf{w}_{a,k}}_2 \le \bar{w}_a = \bar{w}_{\mathrm{orb}} + \bar{w}_u$. The tracking error $\mathbf{e}_k = \mathbf{x}_k - \mathbf{x}_k^{\mathrm{nom}}$ evolves as
+\begin{equation}
+  \mathbf{e}_{k+1} = A_{\mathrm{cl}} \mathbf{e}_k + \widetilde{B}_d \mathbf{w}_{a,k}
+  - \widetilde{B}_d K_{d,r}\delta\mathbf{r}_k - \widetilde{B}_d K_{d,v}\delta\mathbf{v}_k,
+  \label{eq:err-dyn}
+\end{equation}
+where $A_{\mathrm{cl}} = \widetilde{A}_d - \widetilde{B}_d K_d$ is Schur stable. Solving the discrete algebraic Lyapunov equation $A_{\mathrm{cl}}^{\mathsf{T}} P A_{\mathrm{cl}} - P = -Q_L$ ($Q_L \succ 0$) yields $P \succ 0$ and the exact $P$-norm contraction factor $\gamma = \norm{P^{1/2} A_{\mathrm{cl}} P^{-1/2}}_2 < 1$. Defining
+\begin{equation}
+  \begin{aligned}
+  \rho_\infty &= \frac{\norm{P^{1/2}\widetilde{B}_d}_2\bar{w}_a
+    + \norm{P^{1/2}\widetilde{B}_d K_{d,r}}_2 \bar{e}_r
+    + \norm{P^{1/2}\widetilde{B}_d K_{d,v}}_2 \bar{e}_v}{1 - \gamma},\\
+  r_{\mathrm{tube}} &= \rho_\infty \sqrt{\lambda_{\max}(C_r P^{-1} C_r^{\mathsf{T}})}, \quad
+  v_{\mathrm{tube}} = \rho_\infty \sqrt{\lambda_{\max}(C_v P^{-1} C_v^{\mathsf{T}})},
+  \end{aligned}
+  \label{eq:tube-radii}
+\end{equation}
+with $C_r = [I_3, 0]$ and $C_v = [0, I_3]$, and inter-sample excursion $r_{\mathrm{tube}}^{\mathrm{cont}} = r_{\mathrm{tube}} + \frac{1}{2}v_{\mathrm{tube}}\dt_c + \frac{1}{8}\bar{w}_a\dt_c^2$, yields our closed-loop safety guarantee.
+
+\begin{theorem}[Continuous-Time Lyapunov Tube Clearance and Online Replanning]
+\label{thm:tube}
+Suppose $\mathbf{e}_0 \in \mathcal{E}(P, \rho_\infty) = \{\mathbf{e} : \norm{\mathbf{e}}_P \le \rho_\infty\}$ and every commanded leg operates within unsaturated actuation bounds and satisfies the nominal audit \eqref{eq:tube-clear}. Then:
+\begin{enumerate}
+  \item $\mathbf{e}_k \in \mathcal{E}(P, \rho_\infty)$ for all $k \ge 0$, so $\norm{\mathbf{r}(t) - \mathbf{r}^{\mathrm{nom}}(t)}_2 \le r_{\mathrm{tube}}^{\mathrm{cont}}$ and $d_{\mathcal{O}}(\mathbf{r}(t)) \ge r_{\mathrm{veh}} + d_{\mathrm{safe}}$ hold for all continuous time $t \ge 0$.
+  \item Whenever an online contingency modifies the problem to $\mathcal{P}_k'$ (new targets $\mathcal{K}'$, blocked nodes, or clock shift $t_k'$), evaluating the event trigger $\mathcal{T}_{\mathrm{trig}} = \mathbf{1}\{\tilde{\pi}_k \text{ invalid on } (\mathcal{P}_k', s_k')\}$ and invoking Algorithm~\ref{alg:lb-vr-adp} restores recursive viability (Theorem~\ref{thm:viability}) whenever a feasible continuation exists in $\mathcal{P}_k'$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Taking the $P$-norm of \eqref{eq:err-dyn} and applying the triangle inequality gives $\norm{\mathbf{e}_{k+1}}_P \le \gamma\norm{\mathbf{e}_k}_P + (1-\gamma)\rho_\infty$. Thus $\norm{\mathbf{e}_k}_P \le \rho_\infty \implies \norm{\mathbf{e}_{k+1}}_P \le \rho_\infty$. Maximizing $\norm{C_r \mathbf{e}}_2$ over $\mathbf{e}^{\mathsf{T}}P\mathbf{e} \le \rho_\infty^2$ gives the exact ellipsoid projection radius $r_{\mathrm{tube}}$ (and $v_{\mathrm{tube}}$ for velocity). On any inter-sample interval $[t_k, t_{k+1}]$, every $t$ lies within $\dt_c/2$ of the nearer sample endpoint, bounding continuous-time deviation by $r_{\mathrm{tube}}^{\mathrm{cont}}$. By the 1-Lipschitz property of Euclidean distance to the closed mesh $\mathcal{O}$ and the linear-chord interpolation remainder $\frac{1}{8}a_{\max}^{\mathrm{nom}}\dt^2$ on each arc segment, \eqref{eq:tube-clear} guarantees $d_{\mathcal{O}}(\mathbf{r}(t)) \ge d_{\mathcal{O}}(\mathbf{r}^{\mathrm{nom}}(t)) - r_{\mathrm{tube}}^{\mathrm{cont}} \ge r_{\mathrm{veh}} + d_{\mathrm{safe}}$ for all $t \ge 0$. (2) Follows immediately by applying Theorem~\ref{thm:viability} from the post-contingency state $s_k'$ on $\mathcal{P}_k'$.
+\end{proof}
+
+% ============================================================================
+\section{Experimental Design and Benchmark Protocol}
+\label{sec:protocol}
+% ============================================================================
+
+To ensure cross-geometry generality and direct attribution of every algorithmic component, we evaluate the framework on two distinct 3D spacecraft meshes under identical physics and audit pipelines:
+\begin{itemize}
+  \item \emph{Modular Servicing Satellite} (120 triangles): central bus, twin 26~m solar wings, forward docking adapter, aft propulsion bay, high-gain antenna boom, and nadir payload bay.
+  \item \emph{NASA International Space Station (ISS)} (247,525 triangles) \cite{nasa_iss_gltf_model}: full transformed glTF scene hierarchy indexed in the exact BVH for LOS, solar shadow raycasting, and cutoff clearance queries.
+\end{itemize}
+Table~\ref{tab:params} lists all baseline orbital, camera, safety, and controller parameters. Viewpoints are generated automatically around farthest-point spatially dispersed required targets, enforcing Lyapunov-tube clearance ($r_{\mathrm{veh}}+d_{\mathrm{safe}}+r_{\mathrm{tube}}^{\mathrm{cont}}+1.0\,\mathrm{m}$) directly during generation so no manual viewpoint adjustments are needed. ISS passes initialize near orbital dawn ($\phi_0 = 1.35\,\mathrm{rad}$, $\beta_\odot = 30^\circ$) so targets experience realistic staggered opening and closing shadow windows across the pass.
+
+\begin{table}[t]
+  \centering
+  \caption{Orbital, sensing, safety, and planner parameters.}
+  \label{tab:params}
+  \footnotesize
+  \begin{tabularx}{\columnwidth}{@{}lX@{}}
+    \toprule
+    Parameter & Value \\
+    \midrule
+    Chief orbit ($n$, inc., $J_2$) & $1.13137\times 10^{-3}\,\mathrm{rad/s}$ ($\approx 400\,\mathrm{km}$), $51.64^\circ$, $1.083\times 10^{-3}$ \\
+    TOF modes $\mathcal{T}_{\mathrm{tof}}$ & $\{90, 180, 300, 450\}\,\mathrm{s}$ (RK4 $\dt = 3\,\mathrm{s}$) \\
+    Actuation / speed limits & $u_{\max} = 0.060\,\mathrm{m/s}^2$, $v_{\max} = 2.0\,\mathrm{m/s}$ \\
+    Body / safety / tube margins & $r_{\mathrm{veh}} = 0.80\,\mathrm{m}$, $d_{\mathrm{safe}} = 2.0\,\mathrm{m}$, $r_{\mathrm{tube}} = 0.222\,\mathrm{m}$ (20~Hz) \\
+    Passive-abort drift audit & Enabled, $T_{\mathrm{drift}} = 600\,\mathrm{s}$, closed-form $\Phi_{\mathrm{HCW}}$ \\
+    Camera FOV / range / slew & $70^\circ \times 50^\circ$, $4$--$54\,\mathrm{m}$, $\theta_{\max}=60^\circ$, $\omega_{\max}=2^\circ/\mathrm{s}$, $t_{\mathrm{dwell}}=15\,\mathrm{s}$ \\
+    Solar illumination & $\theta_\odot^{\max}=82^\circ$, $\psi_{\mathrm{excl}}=25^\circ$, BVH full-mesh shadows \\
+    Stage cost weights & $\lambda_v = 5.0$, $\lambda_t = 0.015$, $\lambda_e = 0.05$, $\lambda_a = 0.05$ \\
+    Disturbance bounds (Thm.~4) & $\bar{w}_{\mathrm{orb}}$ (full $J_2$ orbit), $\bar{w}_u=1.5\times 10^{-4}\,\mathrm{m/s}^2$, $\bar{e}_r=1.5\,\mathrm{cm}$, $\bar{e}_v=1.5\,\mathrm{mm/s}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+We organize our validation into four unified suites (all logged reproducibly under \texttt{data/results/}):
+\begin{enumerate}
+  \item \emph{Suite 1 — Astrodynamics Physics Ablation (6 scenarios: 3 Satellite + 3 ISS, $M \in \{33, 36\}$, $K=9$):} Toggles fixed 90~s vs. variable-TOF arcs, passive-abort safety, and rotating BVH illumination.
+  \item \emph{Suite 2 — Factorized Causal Attribution (8 scenarios: 5 Satellite + 3 ISS, $K=9$, 3-TOF, passive-safe + illuminated):} Isolates single-base greedy ($d=0$), five-policy portfolio ($d=0$), standard unfortified single-base rollout ($d=1$), exhaustive fortified depth-2 rollout, LB-pruned fortified depth-2 rollout (verifying Theorem~\ref{thm:pruning}), and anytime \texttt{LB-VR-ADP} (0.25~s/step).
+  \item \emph{Suite 3 — Multi-Scale Cross-Geometry SOTA Benchmark (18 scenarios across Satellite $M \in \{33, 60, 100\}$, $K \in \{9, 14, 18\}$ and ISS $M \in \{36, 60\}$, $K \in \{9, 12\}$):} Compares \texttt{LB-VR-ADP} (0.25~s/step) against four external baselines on identical graphs: reactive \emph{Online NBV} (with shortest-connector recovery), \emph{ALNS} for time-constrained Set-TSP (1.5~s budget with mode-selection DP and 2-opt/prune intensification) \cite{ropke2006alns}, \emph{Shielded MCTS/UCT} (matched 0.25~s/step budget) \cite{kocsis2006bandit}, and time-varying multi-mode \emph{HiGHS MILP} (10~s budget) \cite{huangfu2018highs}.
+  \item \emph{Suite 4 — Closed-Loop Nonlinear $J_2$ Online Contingency Validation (24 missions/method: 5 Satellite + 3 ISS $\times$ 3 contingencies):} Simulates full ECI two-body+$J_2$ dynamics \eqref{eq:nl-j2} with bounded nav/thruster dispersions and LQR tracking across: \emph{Scenario A} (3 urgent required targets injected after step 2), \emph{Scenario B} (next 2 planned viewpoints invalidated mid-mission), and \emph{Scenario C} (360~s safing hold shifting orbital solar phase). Compares Open-Loop Static, Online NBV, Online MCTS, Online MILP (5~s budget), and Event-Triggered \texttt{LB-VR-ADP Online} (0.25~s budget), supplemented by ROS~2 Jazzy / Gazebo Harmonic visual execution.
+\end{enumerate}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig02_physics_ablation.pdf}
+  \caption{Astrodynamics physics ablation across Modular Satellite and 247k-triangle NASA ISS meshes: (a) variable-TOF arcs reduce mean $\dv$ by 57.5\% relative to fixed-90~s legs; (b) passive-abort free-drift auditing rejects 21--28\% of active-feasible arcs that would drift into collision after thruster failure.}
+  \label{fig:physics}
+\end{figure*}
+
+% ============================================================================
+\section{Results and Analysis}
+\label{sec:results}
+% ============================================================================
+
+\subsection{Astrodynamics Physics Ablation: Fuel Savings and Passive-Safety Cost}
+
+Table~\ref{tab:physics} and Fig.~\ref{fig:physics} quantify how each orbital-mechanics layer reshapes the inspection problem. Every scenario completed 6/6 (100\%) under \texttt{LB-VR-ADP}. Replacing legacy fixed-90~s rest-to-rest hops with variable-TOF HCW transfers ($\{90, 180, 300, 450\}\,\mathrm{s}$) slashes mean maneuver effort from $9.63\,\mathrm{m/s}$ to $4.09\,\mathrm{m/s}$—a \textbf{57.5\% $\dv$ reduction}—while lowering mean graph cost $J$ from $66.32$ to $50.41$. Enabling the 600~s closed-form passive-abort free-drift audit eliminates an average of \textbf{583 unsafe arcs per scenario} (24.1\% of all active-feasible edges would collide with the structure upon thruster loss), yet increases mean $\dv$ by only $0.18\,\mathrm{m/s}$ ($+4.4\%$, $4.09 \to 4.27\,\mathrm{m/s}$) because redundant viewpoints preserve safe alternative corridors. Adding rotating solar incidence, camera anti-glare, and BVH full-mesh shadows raises composite cost $J$ from $51.13$ to $65.84$ due to shadow-synchronized pacing hops, while maintaining low physical fuel consumption ($3.50\,\mathrm{m/s}$ mean $\dv$) across all 6/6 completed missions.
+
+\begin{table}[t]
+  \centering
+  \caption{Suite 1: Astrodynamics physics ablation (6 scenarios: 3 Satellite + 3 ISS, $K=9$).}
+  \label{tab:physics}
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabularx}{\columnwidth}{@{}Xccccc@{}}
+    \toprule
+    Physics Regime & Comp. & $J$ & $\dv$ (m/s) & Feas. & Pass.\ Rej. \\
+    \midrule
+    Fixed 90~s (Active Only) & 6/6 & 66.32 & 9.63 & 553 & 0 \\
+    Multi-TOF (Active Only) & 6/6 & 50.41 & 4.09 & 2,418 & 0 \\
+    Multi-TOF + Passive Safe & 6/6 & 51.13 & 4.27 & 1,835 & 583 \\
+    Full (+ Rotating Sun/Shadow) & 6/6 & 65.84 & 3.50 & 2,027 & 669 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure*}[b]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig03_factorized_ablation.pdf}
+  \caption{Factorized causal ablation on 8 passive-safe illuminated missions: (a) progressive completion and cost attribution from single-base greedy to fortified multi-base rollout and anytime \texttt{LB-VR-ADP}; (b) runtime comparison highlighting lossless $d=2$ equivalence and 19.8$\times$ anytime speedup.}
+  \label{fig:ablation}
+\end{figure*}
+
+\subsection{Factorized Causal Attribution and Lossless Pruning Verification}
+
+Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation} cleanly isolate the marginal contribution of each algorithmic component across 8 full-physics scenarios (5 Satellite + 3 ISS, 3-TOF, passive-safe, BVH-shadowed):
+\begin{itemize}
+  \item \emph{Single-base greedy fails completely (0/8)} under rotating shadows by visiting shadowed viewpoints prematurely.
+  \item \emph{Standard unfortified single-base rollout ($d=1$)} recovers only 2/8 missions ($J = 73.74$, $\dv = 5.81\,\mathrm{m/s}$), confirming that shallow lookahead alone cannot overcome a shadow-blind base policy.
+  \item \emph{Illumination-aware five-policy portfolio ($d=0$)} raises completion to 5/8 ($J = 75.43$, $\dv = 4.72\,\mathrm{m/s}$ in 0.015~s).
+  \item \emph{Fortified multi-base depth-2 rollout} jumps to \textbf{8/8 (100\%)}, cutting mean cost to $69.68$ and mean $\dv$ to $3.31\,\mathrm{m/s}$ ($-29.9\%$ fuel vs. $d=0$). Crucially, \texttt{Fort-d2 (LB)} matches \texttt{Fort-d2 (Exh)} to the last decimal ($J = 69.68$, $\dv = 3.31\,\mathrm{m/s}$), directly validating Theorem~\ref{thm:pruning}'s lossless pruning equivalence while pruning 1,328 branches/mission.
+  \item \emph{Dual-frontier anytime \texttt{LB-VR-ADP}} (0.25~s/step) achieves \textbf{8/8 (100\%) completion} while delivering the \textbf{lowest mean cost ($J = 67.20$)} and \textbf{lowest mean $\dv$ ($3.06\,\mathrm{m/s}$)} in \textbf{0.772~s median runtime—19.8$\times$ faster} than fixed-depth $d=2$ ($15.25\,\mathrm{s}$)—pruning 5,814 dominated branches per mission.
+\end{itemize}
+
+\begin{table}[t]
+  \centering
+  \caption{Suite 2: Factorized causal ablation (8 full-physics scenarios: 5 Satellite + 3 ISS).}
+  \label{tab:ablation}
+  \scriptsize
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabularx}{\columnwidth}{@{}Xcccccc@{}}
+    \toprule
+    Variant & Comp. & $J$ & $\dv$ & $t$ (s) & Exp. & Pruned \\
+    \midrule
+    Greedy ($d=0$) & 0/8 & -- & -- & 0.001 & 0 & 0 \\
+    Std Rollout ($d=1$) & 2/8 & 73.74 & 5.81 & 0.008 & 3 & 0 \\
+    Multi-Base ($d=0$) & 5/8 & 75.43 & 4.72 & 0.015 & 0 & 0 \\
+    Fort Rollout ($d=2$, Exh) & 8/8 & 69.68 & 3.31 & 15.25 & 312 & 0 \\
+    Fort Rollout ($d=2$, LB) & 8/8 & 69.68 & 3.31 & 15.58 & 250 & 1,328 \\
+    \textbf{LB-VR-ADP (Anytime)} & \textbf{8/8} & \textbf{67.20} & \textbf{3.06} & \textbf{0.772} & 372 & \textbf{5,814} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table*}[t]
+  \centering
+  \caption{Suite 3: Multi-scale and cross-geometry SOTA comparison across 18 passive-safe, rotating-illumination scenarios (4 TOF modes).}
+  \label{tab:sota}
+  \footnotesize
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcccc@{}}
+    \toprule
+    Scale / Geometry & Method & Complete & Mean Cost $J$ & Mean $\dv$ (m/s) & Median Time (s) \\
+    \midrule
+    Sat $M=33, K=9$ & Online NBV & 5/5 & 79.84 & 2.90 & 0.007 \\
+    (2,134 feas. arcs) & ALNS (1.5~s) & 5/5 & 76.96 & 3.07 & 1.501 \\
+     & HiGHS MILP (10~s) & 0/5 & -- & -- & 10.013 \\
+     & Shielded MCTS & 5/5 & 69.94 & 2.26 & 2.251 \\
+     & \textbf{LB-VR-ADP (Ours)} & \textbf{5/5} & \textbf{64.28} & \textbf{1.52} & \textbf{0.828} \\
+    \midrule
+    Sat $M=60, K=14$ & Online NBV & 2/5 & 84.80 & 3.18 & 0.005 \\
+    (4,091 feas. arcs) & ALNS (1.5~s) & 5/5 & 78.63 & 3.57 & 1.500 \\
+     & HiGHS MILP (10~s) & 0/5 & -- & -- & 10.023 \\
+     & Shielded MCTS & 5/5 & 74.73 & 3.06 & 2.753 \\
+     & \textbf{LB-VR-ADP (Ours)} & \textbf{5/5} & \textbf{64.67} & \textbf{1.61} & \textbf{0.896} \\
+    \midrule
+    Sat $M=100, K=18$ & Online NBV & 1/3 & 83.20 & 2.92 & 0.007 \\
+    (6,994 feas. arcs) & ALNS (1.5~s) & 2/3 & 80.82 & 4.08 & 1.501 \\
+     & HiGHS MILP (10~s) & 0/3 & -- & -- & 14.100 \\
+     & Shielded MCTS & 2/3 & 66.83$^\dagger$ & 1.96$^\dagger$ & 2.752 \\
+     & \textbf{LB-VR-ADP (Ours)} & \textbf{3/3} & \textbf{69.09} & \textbf{2.27} & \textbf{1.082} \\
+    \midrule
+    ISS $M=36, K=9$ & Online NBV & 2/3 & 76.87 & 6.11 & 0.006 \\
+    (1,943 feas. arcs) & ALNS (1.5~s) & 3/3 & 67.94 & \textbf{5.30} & 1.500 \\
+     & HiGHS MILP (10~s) & 0/3 & -- & -- & 10.011 \\
+     & Shielded MCTS & 3/3 & 71.44 & 5.75 & 2.251 \\
+     & \textbf{LB-VR-ADP (Ours)} & \textbf{3/3} & \textbf{67.79} & 5.41 & \textbf{0.770} \\
+    \midrule
+    ISS $M=60, K=12$ & Online NBV & 0/2 & -- & -- & 0.004 \\
+    (3,627 feas. arcs) & ALNS (1.5~s) & 2/2 & 76.54 & \textbf{5.79} & 1.501 \\
+     & HiGHS MILP (10~s) & 0/2 & -- & -- & 10.020 \\
+     & Shielded MCTS & 2/2 & 72.88 & \textbf{5.79} & 2.376 \\
+     & \textbf{LB-VR-ADP (Ours)} & \textbf{2/2} & \textbf{71.10} & 6.09 & \textbf{0.869} \\
+    \bottomrule
+    \multicolumn{6}{@{}l@{}}{\scriptsize $^\dagger$Averaged over the 2/3 instances completed by MCTS; \texttt{LB-VR-ADP} is the sole method completing all 3/3 ($M=100$) and 18/18 overall.}
+  \end{tabular*}
+\end{table*}
+
+\begin{figure*}[b]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig04_scaled_sota.pdf}
+  \caption{Multi-scale and cross-geometry SOTA benchmark across $M \in \{33, 36, 60, 100\}$: (a) mission completion rate showing \texttt{LB-VR-ADP} as the sole method reaching 100\% across all five scales; (b) log-scale planning runtime demonstrating \texttt{LB-VR-ADP}'s sub-1.1~s scaling—faster than both ALNS and MCTS on every scale.}
+  \label{fig:sota}
+\end{figure*}
+
+\subsection{Multi-Scale and Cross-Geometry SOTA Comparison}
+
+Table~\ref{tab:sota} and Fig.~\ref{fig:sota} compare \texttt{LB-VR-ADP} against Online NBV, ALNS, Shielded MCTS, and time-varying HiGHS MILP across all five graph scales and both spacecraft meshes (18 scenarios total):
+\begin{itemize}
+  \item \emph{HiGHS MILP collapses under time-varying multi-TOF coupling:} Across all 18 scenarios ($M = 33\text{--}100$, 1,888--7,018 multi-TOF arcs), MILP completes \textbf{0/18} within the 10~s budget because big-$M$ time-bin linking weakens the LP relaxation.
+  \item \emph{Online NBV degrades sharply with scale and occlusion:} It drops from 5/5 on Sat $M=33$ to 2/5 on Sat $M=60$, 1/3 on Sat $M=100$, and 0/2 on ISS $M=60$ (10/18 overall).
+  \item \emph{ALNS (1.5~s)} reaches 17/18 completion (failing 1/3 on Sat $M=100$), performing competitively on ISS $M=36$ ($J = 67.94$), but incurring substantially higher cost and fuel across larger satellite and ISS graphs ($J = 78.63$ vs. $64.67$ and $\dv = 3.57$ vs. $1.61\,\mathrm{m/s}$ on Sat $M=60$—\textbf{2.2$\times$ higher fuel}; $J = 76.54$ vs. $71.10$ on ISS $M=60$).
+  \item \emph{Shielded MCTS} reaches 17/18 completion (failing 1/3 on Sat $M=100$ after $4.50\,\mathrm{s}$), requires $2.25\text{--}2.75\,\mathrm{s}$ median planning time, yields higher composite cost on all four full-completion scales, and provides no deterministic repeatability or optimality-gap bound.
+  \item \emph{\texttt{LB-VR-ADP} (Ours)} is the \textbf{sole method completing 18/18 (100\%) scenarios across all five scales and both meshes}. It achieves the \textbf{lowest composite cost $J$ on every full-completion scale}—Sat $M=33$ ($64.28$), Sat $M=60$ ($64.67$), ISS $M=36$ ($67.79$), and ISS $M=60$ ($71.10$)—cuts satellite $\dv$ by \textbf{32.7--47.4\% vs. MCTS} and \textbf{50.5--54.9\% vs. ALNS}, and runs in \textbf{0.77--1.08~s median time}—\textbf{1.4--1.9$\times$ faster than ALNS and 2.5--3.1$\times$ faster than MCTS on every single scale}.
+\end{itemize}
+
+\begin{table*}[t]
+  \centering
+  \caption{Suite 4: Closed-loop nonlinear two-body+$J_2$ online contingency campaign (24 paired missions/method: 5 Satellite + 3 ISS $\times$ Scenarios A--C).}
+  \label{tab:online}
+  \footnotesize
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccccc@{}}
+    \toprule
+    Method & Overall & Scen.~A & Scen.~B & Scen.~C & Exec $\dv$ & Replan Lat. & Blocked / Tube / Mesh \\
+     & Success & (Inject) & (Keep-Out) & (Delay) & (m/s) & (s) & Violations \\
+    \midrule
+    Open-Loop Static & 7/24 (29.2\%) & 0/8 & 0/8 & 7/8 & 3.33 & -- & \textbf{8} / 0 / 0 \\
+    Online NBV & 16/24 (66.7\%) & 5/8 & 5/8 & 6/8 & 4.47 & 0.004 & 0 / 0 / 0 \\
+    Online MILP (5~s) & 1/24 (4.2\%) & 1/8 & 0/8 & 0/8 & 8.13 & 5.011 & 0 / 0 / 0 \\
+    Online MCTS & \textbf{24/24 (100.0\%)} & \textbf{8/8} & \textbf{8/8} & \textbf{8/8} & 3.91 & 1.574 & 0 / 0 / 0 \\
+    \textbf{LB-VR-ADP Online} & \textbf{24/24 (100.0\%)} & \textbf{8/8} & \textbf{8/8} & \textbf{8/8} & \textbf{3.39} & \textbf{0.186} & \textbf{0 / 0 / 0} \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}
+
+\begin{figure*}[b]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig05_online_contingencies.pdf}
+  \caption{Closed-loop nonlinear two-body+$J_2$ online contingency validation: (a) completion across Scenarios A, B, and C; (b) latency--viability Pareto front showing \texttt{LB-VR-ADP Online} achieving 100\% completion at 0.186~s mean latency—8.5$\times$ faster than Online MCTS and 26.9$\times$ faster than MILP.}
+  \label{fig:online}
+\end{figure*}
+
+\subsection{Closed-Loop Nonlinear \texorpdfstring{$J_2$}{J2} Online Contingency Validation}
+
+Table~\ref{tab:online} and Fig.~\ref{fig:online} present the 24-mission closed-loop nonlinear two-body+$J_2$ contingency campaign across both geometries (5 Satellite + 3 ISS $\times$ Scenarios A, B, C), directly establishing the operational value of sub-second online replanning:
+\begin{itemize}
+  \item \emph{Open-loop static planning fails 70.8\% of missions (7/24):} It misses every mid-mission target injection (0/8 in Scenario~A), violates dynamically invalidated keep-out viewpoints in \textbf{8/8} Scenario~B missions, and misses shadowed ISS targets after the 360~s safing delay in Scenario~C.
+  \item \emph{Online MILP re-solving (5~s budget) fails 23/24 times (4.2\%)} at $5.011\,\mathrm{s}$ mean replanning latency, confirming its unsuitability for real-time time-varying orbital contingencies.
+  \item \emph{Online NBV} avoids blocked nodes rapidly (0.004~s), but achieves only 66.7\% overall completion at elevated fuel cost ($4.47\,\mathrm{m/s}$).
+  \item \emph{Event-Triggered \texttt{LB-VR-ADP Online}} achieves \textbf{24/24 (100.0\%) completion}—\textbf{8/8} across every contingency type—at \textbf{0.186~s mean replanning latency} (\textbf{8.5$\times$ faster than Online MCTS} at $1.574\,\mathrm{s}$ and \textbf{26.9$\times$ faster than Online MILP}), while delivering the \textbf{lowest executed fuel of all online planners ($3.39\,\mathrm{m/s}$)}—\textbf{13.3\% less $\dv$ than MCTS} ($3.91\,\mathrm{m/s}$) and \textbf{24.2\% less than NBV} ($4.47\,\mathrm{m/s}$), winning on all three contingency types individually ($3.44$ vs.\ $4.07$, $3.42$ vs.\ $3.82$, and $3.31$ vs.\ $3.86\,\mathrm{m/s}$).
+  \item \emph{Live Theorem~\ref{thm:tube} verification:} Across all 24 full-duration ($\approx 3{,}400\,\mathrm{s}$) closed-loop nonlinear two-body+$J_2$ missions with bounded navigation and thruster noise, \texttt{LB-VR-ADP Online} recorded \textbf{0 Lyapunov tracking-tube violations}, \textbf{0 full-mesh clearance violations}, and \textbf{0 blocked-node violations}, with peak position tracking error $\le 0.0093\,\mathrm{m}$ well inside the certified Lyapunov tube radius ($0.125\,\mathrm{m}$ at 10~Hz; $0.222\,\mathrm{m}$ at 20~Hz).
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig06_closed_loop_traces.pdf}
+  \caption{Live verification of Theorem~\ref{thm:tube} during Scenario~B (mid-mission keep-out invalidation) under nonlinear two-body+$J_2$ gravity and bounded nav/thruster disturbances: (a) ISS LVLH closed-loop trajectory; (b) ISS position tracking error vs. certified Lyapunov tube radius $r_{\mathrm{tube}}$ (0 violations); (c) ISS 247,525-triangle full-mesh clearance margin; (d) Modular Satellite tracking error vs. certified Lyapunov tube (0 violations).}
+  \label{fig:traces}
+\end{figure*}
+
+Fig.~\ref{fig:traces} displays the recorded closed-loop nonlinear $J_2$ traces for Scenario~B (dynamic keep-out invalidation) on both the 247,525-triangle NASA ISS and the modular satellite. Upon keep-out invalidation after leg 2, \texttt{LB-VR-ADP} certifies a passive-safe detour in $<0.20\,\mathrm{s}$ while tracking error remains strictly bounded below $r_{\mathrm{tube}}$ and continuous full-mesh clearance stays strictly positive throughout the entire mission.
+
+\begin{figure*}[b]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig07_ros_camera_views.pdf}
+  \caption{ROS~2 Jazzy / Gazebo Harmonic ISS execution verifying synchronized onboard RGB camera observations, LVLH tracking, 9/9 required-target completion, and positive full-mesh clearance.}
+  \label{fig:ros}
+\end{figure*}
+
+\subsection{ROS 2 Jazzy and Gazebo Harmonic Integration}
+
+To validate full software-in-the-loop execution, the framework integrates with ROS~2 Jazzy \cite{macenski2022ros2}, Gazebo Harmonic, and RViz2 through an event-triggered online node (\texttt{online\_lb\_vr\_adp\_node}) that subscribes to contingency JSON messages and publishes certified arc sequences, optimality gaps, and tracking telemetry at 20~Hz. Fig.~\ref{fig:ros} illustrates synchronized onboard Gazebo camera views and LVLH reference tracking around the full NASA ISS model, confirming 9/9 required-target acceptance (plus 95.86\% weighted background coverage) with zero surface crossings, $3.380\,\mathrm{m}$ minimum swept clearance above the $2.0\,\mathrm{m}$ margin, and terminal position/velocity errors within $0.050\,\mathrm{m}$ and $0.0038\,\mathrm{m/s}$.
+
+% ============================================================================
+\section{Discussion and Limitations}
+\label{sec:discussion}
+% ============================================================================
+
+The experimental evidence highlights three practical lessons for autonomous orbital inspection. First, coupling transfer duration ($\tau \in \mathcal{T}_{\mathrm{tof}}$) with passive-abort drift auditing resolves the classic fuel--safety tension: variable-TOF arcs cut $\dv$ by 57.5\% over fixed-90~s transfers while absorbing a 24\% passive-drift arc rejection rate at $<5\%$ fuel overhead. Second, under rotating orbital illumination, heterogeneous base policies paired with fortified multi-TOF suffix polishing are essential—fuel-greedy policies burn shadowed views whereas fast-TOF earliest-deadline policies capture closing terminator windows—and fortification (Theorem~\ref{thm:viability}) allows arbitrary heuristic portfolios and verified local operators to be combined without breaking cost monotonicity. Third, while MCTS approaches high completion rates, its stochastic rollouts require 2.5--3.1$\times$ longer offline planning time, 8.5$\times$ longer online replanning latency, and 13.3\% higher closed-loop fuel while supplying no optimality-gap certificate; \texttt{LB-VR-ADP} delivers deterministic, sub-0.20~s event-triggered replanning with exact admissible lower bounds.
+
+Several limitations motivate future work. First, the target spacecraft is assumed stationary in LVLH during each pass; inspecting tumbling non-cooperative resident space objects \cite{maestrini2022guidance,wei2024cja} requires time-varying attitude kinematics in both the BVH shadow query and candidate pose graph. Second, attitude slew is audited via angular-rate bounds rather than coupled 6-DOF reaction-wheel dynamics and plume-impingement constraints. Third, while Theorems~\ref{thm:pruning}--\ref{thm:anytime} certify optimality over the discretized multi-mode candidate graph, continuous-space viewpoint refinement and multi-inspector task allocation \cite{faghihi2023multiple,nakka2022information} remain promising extensions. Finally, our closed-loop validation assumes bounded Gaussian/spherical navigation errors; integrating onboard vision-based pose estimation and uncertainty-aware filtering \cite{tweddle2016facility,yang2024ast} is a direct next step for hardware-in-the-loop testing.
+
+% ============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+% ============================================================================
+
+This paper presented \texttt{LB-VR-ADP}, a lower-bound-guided fortified rollout planning framework for passive-safe, illumination-constrained orbital inspection. By unifying variable-TOF passive-safe HCW arcs, rotating full-mesh solar shadowing, a five-policy fortified rollout portfolio with verified multi-TOF suffix polishing, $O(|\mathcal{R}|M)$ dual-ascent set-cover lower bounds, dual-frontier anytime gap certification, and a discrete Lyapunov tracking tube, the framework establishes four formal guarantees spanning recursive mission viability, lossless pruning equivalence, anytime suboptimality bounds, and continuous-time closed-loop collision avoidance under nonlinear $J_2$ perturbations. Extensive cross-geometry benchmarks on a modular satellite and the 247,525-triangle NASA ISS mesh demonstrated 57.5\% $\dv$ savings over fixed-duration transfers, 100\% completion across all 18 multi-scale SOTA benchmarks up to 100 viewpoints (faster than both ALNS and MCTS on every scale), and 100\% online contingency recovery (24/24) in 0.186~s mean latency with 13.3\% lower fuel than MCTS and zero safety or tracking-tube violations.
+
+\section*{Declaration of Competing Interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Acknowledgments}
+This work was supported in part by the Research Centre for Unmanned Autonomous Systems of The Hong Kong Polytechnic University under Grant P0046487.
+
+{\footnotesize
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+}
+
+\end{document}
