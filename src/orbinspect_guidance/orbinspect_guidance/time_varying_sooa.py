@@ -180,6 +180,7 @@ class MultiModeArcConfig:
     tof_modes_s: tuple[float, ...] = (90.0, 180.0, 300.0, 420.0)
     integration_dt: float = 3.0
     max_acceleration: float = 0.060
+    feedback_acceleration_margin: float = 0.008  # reserves u_fb_max so ||u_ff - K(e+delta)|| <= u_max
     max_speed: float = 2.0
     vehicle_radius: float = 0.80
     safety_margin: float = 2.0
@@ -364,7 +365,8 @@ class MultiModeSooaBuilder:
 
         # Early check of cheap kinematic/slew constraints before expensive mesh audits.
         reasons: list[str] = []
-        if peak_accel > cfg.max_acceleration + 1.0e-9:
+        max_ff_accel = max(0.0, cfg.max_acceleration - cfg.feedback_acceleration_margin)
+        if peak_accel > max_ff_accel + 1.0e-9:
             reasons.append('acceleration')
         if max_speed > cfg.max_speed + 1.0e-9:
             reasons.append('speed')

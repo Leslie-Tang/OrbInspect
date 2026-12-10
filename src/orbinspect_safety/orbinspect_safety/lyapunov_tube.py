@@ -73,6 +73,8 @@ class LyapunovTubeCertificate:
     continuous_position_tube_radius: float
     control_dt: float
     total_accel_disturbance_bound: float
+    max_feedback_accel: float = 0.0
+    max_error_accel: float = 0.0
 
     def is_inside_invariant_set(self, error_state: Sequence[float]) -> bool:
         """Return whether a 6D error vector lies inside E(P, rho_inf)."""
@@ -194,9 +196,28 @@ def compute_lyapunov_tube_certificate(
     r_tube = rho_inf * math.sqrt(float(np.max(np.linalg.eigvalsh(p_inv[:3, :3]))))
     v_tube = rho_inf * math.sqrt(float(np.max(np.linalg.eigvalsh(p_inv[3:6, 3:6]))))
 
+    # Worst-case LQR feedback acceleration norm on E(P, rho_inf) with bounded nav noise:
+    #   ||-K_d (e + delta)||_2 <= ||K_{d,r}||_2 (r_tube + e_bar_r) + ||K_{d,v}||_2 (v_tube + e_bar_v).
+    k_r_norm = float(np.linalg.norm(k_gain[:, :3], ord=2))
+    k_v_norm = float(np.linalg.norm(k_gain[:, 3:6], ord=2))
+    max_feedback_accel = (
+        k_r_norm * (r_tube + disturbances.nav_position_bound)
+        + k_v_norm * (v_tube + disturbances.nav_velocity_bound)
+    )
+
+    # Rigorous continuous-time tracking-error acceleration bound on [t_k, t_{k+1}]:
+    #   ||ddot{e}_r(t)||_2 <= 3 n^2 r_tube + 2 n v_tube + u_fb_max + w_bar_a.
+    n_orb = float(controller.mean_motion)
+    max_error_accel = (
+        3.0 * (n_orb ** 2) * r_tube
+        + 2.0 * n_orb * v_tube
+        + max_feedback_accel
+        + total_accel_w
+    )
+
     # Inter-sample continuous-time position excursion over half a control step dt/2.
     dt = float(controller.control_dt)
-    r_tube_cont = r_tube + 0.5 * v_tube * dt + 0.125 * total_accel_w * (dt ** 2)
+    r_tube_cont = r_tube + 0.5 * v_tube * dt + 0.125 * max_error_accel * (dt ** 2)
 
     return LyapunovTubeCertificate(
         p_matrix=p_mat,
@@ -212,4 +233,6 @@ def compute_lyapunov_tube_certificate(
         continuous_position_tube_radius=r_tube_cont,
         control_dt=dt,
         total_accel_disturbance_bound=total_accel_w,
+        max_feedback_accel=max_feedback_accel,
+        max_error_accel=max_error_accel,
     )

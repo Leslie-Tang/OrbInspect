@@ -236,7 +236,7 @@ def run_closed_loop_online_mission(
     milp_budget_s: float = 5.0,
     control_dt: float = 0.05,
     record_trace: bool = False,
-    trace_stride: int = 20,  # 1 Hz trace export from 20 Hz control loop
+    trace_stride: int | None = None,  # default: 1 Hz trace export
     disturbance_bounds: DisturbanceBounds | None = None,
 ) -> ClosedLoopRunResult:
     """Simulate a full closed-loop nonlinear two-body+J2 inspection mission with contingencies.
@@ -251,6 +251,8 @@ def run_closed_loop_online_mission(
       - ``online_nbv``, ``online_mcts``, and ``online_milp`` replan online upon
         the exact same contingency trigger for fair head-to-head comparison.
     """
+    if trace_stride is None:
+        trace_stride = max(1, int(round(1.0 / control_dt)))
     rng = np.random.default_rng(seed + 1000)
     # Match chief semi-major axis exactly to the scenario's HCW mean motion.
     a_chief = (EARTH_MU / (scenario.arc_config.mean_motion ** 2)) ** (1.0 / 3.0)
@@ -422,7 +424,10 @@ def run_closed_loop_online_mission(
                 vel_err = float(np.linalg.norm(err_vec[3:6]))
                 if pos_err > max_pos_err:
                     max_pos_err = pos_err
-                inside_tube = pos_err <= tube_cert.position_tube_radius + 1.0e-9
+                inside_tube = (
+                    tube_cert.is_inside_invariant_set(err_vec)
+                    and pos_err <= tube_cert.position_tube_radius + 1.0e-9
+                )
                 if not inside_tube:
                     tube_violations += 1
 
@@ -523,7 +528,8 @@ def run_closed_loop_online_mission(
 
             elif spec.scenario_type == 'C_shadow_delay':
                 # Simulate a station-keeping safety-filter / safing hold shifting orbital clock
-                # (and advancing Earth-orbit Sun phase in LVLH by n * hold_delay_s!).
+                # (and advancing Earth-orbit Sun phase in LVLH by n * hold_delay_s!) using the
+                # SAME LQR controller and control_dt so Theorem 4's E(P, rho_inf) stays valid.
                 hold_steps = max(1, int(round(spec.hold_delay_s / control_dt)))
                 hold_ref = (
                     node_positions[arc.target][0],
@@ -533,23 +539,54 @@ def run_closed_loop_online_mission(
                     0.0,
                     0.0,
                 )
-                # Hold in closed-loop LQR station-keeping at coarse 1.0 s step for fast simulation.
-                hold_dt = 0.5
-                hold_ctrl = LQRController(
-                    0.008,
-                    0.08,
-                    scenario.arc_config.max_acceleration,
-                    controller_type='lqr',
-                    mean_motion=orbit.mean_motion,
-                    control_dt=hold_dt,
+                # Feedforward station-keeping acceleration to hold rest at r_hold in HCW:
+                # r_ddot = 0 => u_ff = [-3 n^2 x, 0, +n^2 z].
+                n_orb = orbit.mean_motion
+                u_hold_ff = (
+                    -3.0 * (n_orb ** 2) * hold_ref[0],
+                    0.0,
+                    (n_orb ** 2) * hold_ref[2],
                 )
-                for _ in range(int(round(spec.hold_delay_s / hold_dt))):
-                    u_h = hold_ctrl.compute_control(true_lvlh, hold_ref[:3], reference_velocity=(0.0, 0.0, 0.0))
-                    chief_eci, chaser_eci, true_lvlh = nl_dyn.step_pair(
-                        chief_eci, chaser_eci, u_h, hold_dt
+                for _ in range(hold_steps):
+                    np_dir = rng.normal(size=3)
+                    np_dir /= max(1.0e-12, float(np.linalg.norm(np_dir)))
+                    nv_dir = rng.normal(size=3)
+                    nv_dir /= max(1.0e-12, float(np.linalg.norm(nv_dir)))
+                    meas_h = (
+                        true_lvlh[0] + float(np_dir[0]) * bounds.nav_position_bound,
+                        true_lvlh[1] + float(np_dir[1]) * bounds.nav_position_bound,
+                        true_lvlh[2] + float(np_dir[2]) * bounds.nav_position_bound,
+                        true_lvlh[3] + float(nv_dir[0]) * bounds.nav_velocity_bound,
+                        true_lvlh[4] + float(nv_dir[1]) * bounds.nav_velocity_bound,
+                        true_lvlh[5] + float(nv_dir[2]) * bounds.nav_velocity_bound,
                     )
-                    sim_time += hold_dt
-                    exec_dv += math.sqrt(u_h[0] ** 2 + u_h[1] ** 2 + u_h[2] ** 2) * hold_dt
+                    u_h = ctrl.compute_control(
+                        meas_h,
+                        hold_ref[:3],
+                        reference_velocity=(0.0, 0.0, 0.0),
+                        feedforward_acceleration=u_hold_ff,
+                    )
+                    ua_dir = rng.normal(size=3)
+                    ua_dir /= max(1.0e-12, float(np.linalg.norm(ua_dir)))
+                    u_h_act = (
+                        u_h[0] + float(ua_dir[0]) * bounds.actuation_accel_bound,
+                        u_h[1] + float(ua_dir[1]) * bounds.actuation_accel_bound,
+                        u_h[2] + float(ua_dir[2]) * bounds.actuation_accel_bound,
+                    )
+                    chief_eci, chaser_eci, true_lvlh = nl_dyn.step_pair(
+                        chief_eci, chaser_eci, u_h_act, control_dt
+                    )
+                    sim_time += control_dt
+                    exec_dv += math.sqrt(u_h[0] ** 2 + u_h[1] ** 2 + u_h[2] ** 2) * control_dt
+                    err_h = np.asarray(true_lvlh) - np.asarray(hold_ref)
+                    pos_err_h = float(np.linalg.norm(err_h[:3]))
+                    if pos_err_h > max_pos_err:
+                        max_pos_err = pos_err_h
+                    if not (
+                        tube_cert.is_inside_invariant_set(err_h)
+                        and pos_err_h <= tube_cert.position_tube_radius + 1.0e-9
+                    ):
+                        tube_violations += 1
                 dec_state = InspectionDecisionState(
                     node=dec_state.node,
                     covered_mask=dec_state.covered_mask,
@@ -584,9 +621,9 @@ def run_closed_loop_online_mission(
             len(remaining_tail) > 0
             and math.isfinite(_verify_tail(active_problem, dec_state, remaining_tail))
         )
-        need_replan = triggered_now or (not tail_still_viable) or (
-            method == 'lb_vr_adp_online' and len(remaining_tail) > 0
-        )
+        # Pure event-triggered replanning (Theorem 4 Part 2), identical across all online methods:
+        # trigger ONLY when a contingency fires or the carried tail loses viability certification.
+        need_replan = triggered_now or (not tail_still_viable)
 
         if need_replan and not active_problem.goal_reached(dec_state):
             new_tail, lat = _plan_from_state(

@@ -413,3 +413,35 @@ def test_online_contingency_replanning_handles_target_injection_and_node_block()
     assert plan_replan.success
     assert all(a.target != 2 for a in plan_replan.arcs)
     assert (plan_replan.covered_mask & 0b111) == 0b111
+
+
+def test_static_multi_resource_pareto_dominance_preserves_exact_optimum() -> None:
+    """Ensure static dominance pruning never discards a costlier fast path needed for time budget."""
+    # Node 1 reachable by slow cheap arc (cost=2, tof=300) OR fast pricier arc (cost=5, tof=90).
+    # Node 2 requires tof=90 from node 1, and total max_time_s=200 makes ONLY the fast path feasible!
+    arcs = (
+        DirectedArc(0, 1, 300.0, 0.5, 2.0, mode_index=0),
+        DirectedArc(0, 1, 90.0, 1.0, 5.0, mode_index=1),
+        DirectedArc(1, 2, 90.0, 1.0, 4.0, mode_index=0),
+    )
+    prob = TimeVaryingInspectionProblem(
+        num_nodes=2,
+        num_required=2,
+        arcs=arcs,
+        max_hops=3,
+        max_delta_v=10.0,
+        max_time_s=200.0,
+        static_masks=(0, 0b01, 0b10),
+    )
+    planner = LbVrAdpPlanner(
+        LbVrAdpConfig(
+            mode='anytime_best_first',
+            compute_budget_s=0.2,
+            max_anytime_depth=6,
+            enable_incumbent_polish=False,
+        )
+    )
+    plan = planner.solve(prob)
+    assert plan.success
+    assert abs(plan.total_cost - 9.0) < 1.0e-9
+    assert plan.root_certified_gap is not None and plan.root_certified_gap <= 1.0e-9

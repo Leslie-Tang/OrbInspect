@@ -43,6 +43,14 @@ for pkg in (
     if p not in sys.path:
         sys.path.insert(0, p)
 
+from orbinspect_control.lqr_controller import LQRController
+from orbinspect_dynamics.nonlinear_orbital_dynamics import (
+    EARTH_MU,
+    ChiefOrbitParameters,
+    NonlinearOrbitalDynamics,
+    estimate_workspace_hcw_residual_bound,
+    lvlh_to_chaser_eci,
+)
 from orbinspect_guidance.ast_benchmark_scenarios import (
     DEFAULT_ISS_GLB_PATH,
     BuiltInspectionScenario,
@@ -56,6 +64,12 @@ from orbinspect_guidance.online_replanning_sim import (
     ContingencySpec,
     run_closed_loop_online_mission,
 )
+from orbinspect_guidance.time_varying_sooa import MultiModeArcConfig, MultiModeSooaBuilder
+from orbinspect_safety.lyapunov_tube import (
+    DisturbanceBounds,
+    compute_lyapunov_tube_certificate,
+)
+import numpy as np
 
 
 def _write_csv(path: Path, rows: list[dict[str, object]]) -> None:
@@ -128,11 +142,181 @@ def _mean_or_none(vals: list[float]) -> float | None:
     return statistics.mean(fin) if fin else None
 
 
+def run_passive_abort_fault_verification(
+    sat_mesh,
+    iss_mesh,
+    *,
+    control_dt: float = 0.05,
+    drift_horizon_s: float = 600.0,
+    drift_dt: float = 5.0,
+    max_arcs_per_group: int = 30,
+) -> list[dict[str, object]]:
+    """Verify passive-abort safety under true nonlinear two-body + J2 thruster cutouts.
+
+    For both Modular Satellite and NASA ISS meshes, compares arcs that passed active-only
+    auditing but FAILED Audit 4 (passive_rejected) against arcs that PASSED Audit 4
+    (passive_admitted) by injecting a complete thruster cutout (u = 0 for 600 s) at the
+    worst strided mid-transfer state, perturbed inside the closed-loop tracking envelope.
+    """
+    rows: list[dict[str, object]] = []
+    rng = np.random.default_rng(2026)
+
+    for geom_name, mesh, seed in (
+        ('modular_satellite', sat_mesh, 101),
+        ('iss', iss_mesh, 401),
+    ):
+        standoff = (18.0, 34.0) if geom_name == 'modular_satellite' else (28.0, 46.0)
+        init_st = (
+            (0.0, -40.0, 10.0, 0.0, 0.0, 0.0)
+            if geom_name == 'modular_satellite'
+            else (0.0, -58.0, 18.0, 0.0, 0.0, 0.0)
+        )
+        cfg = ScenarioConfig(
+            geometry_name=geom_name,
+            num_required=9,
+            num_candidates=33 if geom_name == 'modular_satellite' else 36,
+            views_per_required=3 if geom_name == 'modular_satellite' else 4,
+            neighbor_degree=18 if geom_name == 'modular_satellite' else 24,
+            tof_modes_s=(90.0, 180.0, 300.0, 450.0),
+            enable_passive_safety=True,
+            enable_time_varying_illumination=True,
+            initial_sun_phase_rad=0.45 if geom_name == 'modular_satellite' else 1.35,
+            beta_angle_rad=math.radians(25.0 if geom_name == 'modular_satellite' else 30.0),
+            standoff_min_m=standoff[0],
+            standoff_max_m=standoff[1],
+            initial_state=init_st,
+            max_hops=18,
+            max_delta_v=90.0,
+            max_time_s=4200.0,
+            seed=seed,
+        )
+        sc = build_inspection_scenario(mesh, cfg)
+        a_chief = (EARTH_MU / (sc.arc_config.mean_motion ** 2)) ** (1.0 / 3.0)
+        orbit = ChiefOrbitParameters(semi_major_axis=a_chief, enable_j2=True)
+        nl_dyn = NonlinearOrbitalDynamics(orbit)
+        w_orb = estimate_workspace_hcw_residual_bound(orbit, max_position_radius=80.0, max_speed=2.0)
+        bounds = DisturbanceBounds(
+            orbital_accel_bound=w_orb,
+            actuation_accel_bound=1.5e-4,
+            nav_position_bound=0.015,
+            nav_velocity_bound=0.0015,
+        )
+        ctrl = LQRController(
+            0.008,
+            0.08,
+            sc.arc_config.max_acceleration,
+            controller_type='lqr',
+            mean_motion=orbit.mean_motion,
+            control_dt=control_dt,
+        )
+        cert = compute_lyapunov_tube_certificate(ctrl, bounds)
+
+        builder = MultiModeSooaBuilder(
+            sc.arc_config,
+            surface_distance_fn=mesh.surface_distance,
+            segment_intersects_fn=mesh.spatial_index.intersects_segment,
+            capped_distance_fn=mesh.spatial_index.point_distance_capped,
+        )
+        node_pos = [sc.config.initial_state[:3]] + [c.position for c in sc.candidates]
+        node_bore = [(0.0, 1.0, 0.0)] + [c.boresight for c in sc.candidates]
+
+        passive_admitted: list[tuple[int, int, float]] = []
+        passive_rejected: list[tuple[int, int, float]] = []
+        for src in range(len(node_pos)):
+            src_st = (
+                sc.config.initial_state
+                if src == 0
+                else (node_pos[src][0], node_pos[src][1], node_pos[src][2], 0.0, 0.0, 0.0)
+            )
+            # Sample candidate neighbors deterministically.
+            dists = sorted(
+                ((math.dist(node_pos[src], node_pos[dst]), dst) for dst in range(1, len(node_pos)) if dst != src)
+            )
+            for _d, dst in dists[: min(10, len(dists))]:
+                for tof in (90.0, 180.0, 300.0):
+                    aud = builder.audit_arc(
+                        src, dst, src_st, node_pos[dst], node_bore[src], node_bore[dst], tof
+                    )
+                    if aud.feasible and len(passive_admitted) < max_arcs_per_group:
+                        passive_admitted.append((src, dst, tof))
+                    elif (
+                        not aud.feasible
+                        and aud.rejection_reasons == ('passive_drift',)
+                        and len(passive_rejected) < max_arcs_per_group
+                    ):
+                        passive_rejected.append((src, dst, tof))
+                if (
+                    len(passive_admitted) >= max_arcs_per_group
+                    and len(passive_rejected) >= max_arcs_per_group
+                ):
+                    break
+            if (
+                len(passive_admitted) >= max_arcs_per_group
+                and len(passive_rejected) >= max_arcs_per_group
+            ):
+                break
+
+        safe_req = sc.arc_config.vehicle_radius + sc.arc_config.safety_margin
+        veh_r = sc.arc_config.vehicle_radius
+        n_drift_steps = int(round(drift_horizon_s / drift_dt))
+
+        for group_name, arc_list in (
+            ('passive_safe_admitted', passive_admitted),
+            ('active_only_passive_rejected', passive_rejected),
+        ):
+            for src, dst, tof in arc_list:
+                src_st = (
+                    sc.config.initial_state
+                    if src == 0
+                    else (node_pos[src][0], node_pos[src][1], node_pos[src][2], 0.0, 0.0, 0.0)
+                )
+                states, _ctrls = builder.solve_minimum_energy_transfer(src_st, node_pos[dst], tof)
+                # Inject thruster cutout at midpoint and quarter points; take worst-case min clearance.
+                cutout_indices = sorted({len(states) // 4, len(states) // 2, (3 * len(states)) // 4})
+                worst_surface_dist = math.inf
+                for idx in cutout_indices:
+                    x0 = np.asarray(states[idx], dtype=float)
+                    # Add realistic closed-loop tracking perturbation (within observed ~10 mm / 2 mm/s
+                    # closed-loop error envelope inside E(P, rho_inf)).
+                    p_dir = rng.normal(size=3)
+                    p_dir /= max(1.0e-12, float(np.linalg.norm(p_dir)))
+                    v_dir = rng.normal(size=3)
+                    v_dir /= max(1.0e-12, float(np.linalg.norm(v_dir)))
+                    x_pert = x0.copy()
+                    x_pert[:3] += p_dir * 0.010
+                    x_pert[3:6] += v_dir * 0.002
+                    chief_eci = orbit.initial_chief_eci()
+                    chaser_eci = lvlh_to_chaser_eci(chief_eci, tuple(float(v) for v in x_pert))
+                    lvlh = tuple(float(v) for v in x_pert)
+                    for _s in range(n_drift_steps):
+                        chief_eci, chaser_eci, lvlh = nl_dyn.step_pair(
+                            chief_eci, chaser_eci, (0.0, 0.0, 0.0), drift_dt
+                        )
+                        d_surf = mesh.spatial_index.point_distance_capped(
+                            (lvlh[0], lvlh[1], lvlh[2]), safe_req + 10.0
+                        )
+                        if d_surf < worst_surface_dist:
+                            worst_surface_dist = d_surf
+                rows.append({
+                    'geometry': geom_name,
+                    'group': group_name,
+                    'src': src,
+                    'dst': dst,
+                    'tof_s': tof,
+                    'min_surface_dist_m': worst_surface_dist,
+                    'min_clearance_margin_m': worst_surface_dist - safe_req,
+                    'safety_violation': int(worst_surface_dist < safe_req),
+                    'mesh_collision': int(worst_surface_dist < veh_r),
+                    'tube_radius_m': cert.position_tube_radius,
+                })
+    return rows
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description='Run AST Phase 3 Online Replanning Validation.')
     parser.add_argument('--step-budget', type=float, default=0.25)
     parser.add_argument('--milp-budget', type=float, default=5.0)
-    parser.add_argument('--control-dt', type=float, default=0.10)
+    parser.add_argument('--control-dt', type=float, default=0.05)
     args = parser.parse_args()
 
     t_all = perf_counter()
@@ -283,13 +467,35 @@ def main() -> None:
 
     _write_csv(out_raw / 'online_monte_carlo.csv', rows)
 
+    print('Running nonlinear J2 mid-transfer passive-abort thruster-cutout verification...', flush=True)
+    fault_rows = run_passive_abort_fault_verification(sat_mesh, iss_mesh, control_dt=args.control_dt)
+    _write_csv(out_raw / 'passive_abort_faults.csv', fault_rows)
+
+    fault_summary: dict[str, dict[str, object]] = {}
+    for g in ('modular_satellite', 'iss'):
+        for grp in ('passive_safe_admitted', 'active_only_passive_rejected'):
+            sub = [r for r in fault_rows if r['geometry'] == g and r['group'] == grp]
+            if not sub:
+                continue
+            key = f'{g}__{grp}'
+            fault_summary[key] = {
+                'n': len(sub),
+                'safety_violations': sum(int(r['safety_violation']) for r in sub),
+                'mesh_collisions': sum(int(r['mesh_collision']) for r in sub),
+                'min_clearance_margin_m': min(float(r['min_clearance_margin_m']) for r in sub),
+                'mean_clearance_margin_m': statistics.mean(float(r['min_clearance_margin_m']) for r in sub),
+            }
+
     # Aggregate by (scenario_type, method) and overall by method.
     summary: dict[str, object] = {
         'timestamp': timestamp,
+        'control_dt': args.control_dt,
+        'control_hz': 1.0 / args.control_dt,
         'total_elapsed_s': perf_counter() - t_all,
         'by_scenario': {},
         'by_geometry_and_method': {},
         'overall_by_method': {},
+        'passive_abort_fault_verification': fault_summary,
     }
 
     def agg(subset: list[dict[str, object]]) -> dict[str, object]:
@@ -365,6 +571,18 @@ def main() -> None:
             md_lines.append(
                 f'| `{m}` | {s["success_count"]}/{s["n"]} | {100*s["mean_completion_ratio"]:.1f}% | {dv_s} | {lat_s} | {s["blocked_violations"]} |'
             )
+
+    md_lines += [
+        '',
+        '## Nonlinear J2 Mid-Transfer Thruster-Cutout Passive-Abort Verification (600 s Free Drift)',
+        '',
+        '| Geometry / Arc Group | Audited Arcs | Safety Violations (< 2.8 m) | Mesh Collisions (< 0.8 m) | Min Margin (m) | Mean Margin (m) |',
+        '| :--- | :---: | :---: | :---: | :---: | :---: |',
+    ]
+    for key, fs in fault_summary.items():
+        md_lines.append(
+            f'| `{key}` | {fs["n"]} | {fs["safety_violations"]}/{fs["n"]} | {fs["mesh_collisions"]}/{fs["n"]} | {fs["min_clearance_margin_m"]:+.2f} | {fs["mean_clearance_margin_m"]:+.2f} |'
+        )
 
     (out_dir / 'summary.md').write_text('\n'.join(md_lines), encoding='utf-8')
     print(f'\nDONE! Saved Phase 3 results to: {out_dir}', flush=True)

@@ -42,6 +42,14 @@ def test_theorem4_lyapunov_equation_and_invariant_set_under_adversarial_disturba
     assert float(np.max(np.abs(residual))) < 1.0e-8
     assert 0.0 < cert.contraction_gamma < 1.0
     assert 0.0 < cert.position_tube_radius < 0.5
+    assert cert.max_feedback_accel > 0.0
+    assert cert.max_error_accel > cert.max_feedback_accel + cert.total_accel_disturbance_bound
+    expected_cont = (
+        cert.position_tube_radius
+        + 0.5 * cert.velocity_tube_radius * dt
+        + 0.125 * cert.max_error_accel * (dt ** 2)
+    )
+    assert abs(cert.continuous_position_tube_radius - expected_cont) < 1.0e-12
     assert cert.continuous_position_tube_radius >= cert.position_tube_radius
 
     # 2. Simulate 1000 steps of worst-case / random bounded disturbances from e_0 = 0.

@@ -1,0 +1,3 @@
+time_s,step_index,event_type,detail,replan_latency_s
+0.0,0,initial_plan,method=lb_vr_adp_online legs=9 req=9,0.25801104097627103
+390.0000000000544,2,online_replan,trigger=contingency new_legs=7,0.2553339160513133

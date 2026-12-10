@@ -1,0 +1,13 @@
+time_s,step_index,event_type,detail,replan_latency_s
+0.0,0,initial_plan,method=lb_vr_adp_online legs=9 req=9,0.25801104097627103
+300.00000000003394,1,observation_accepted,node=10 tof=300s gained=1 cov=1/9,0.0
+390.0000000000544,2,observation_accepted,node=22 tof=90s gained=1 cov=2/9,0.0
+390.0000000000544,2,contingency_node_invalidation,"blocked_nodes=[2, 5]",0.0
+390.0000000000544,2,online_replan,trigger=contingency new_legs=7,0.2553339160513133
+570.0000000000293,3,observation_accepted,node=7 tof=180s gained=1 cov=3/9,0.0
+869.9999999997565,4,observation_accepted,node=1 tof=300s gained=1 cov=4/9,0.0
+1049.9999999995928,5,observation_accepted,node=31 tof=180s gained=1 cov=5/9,0.0
+1229.999999999429,6,observation_accepted,node=15 tof=180s gained=1 cov=6/9,0.0
+1409.9999999992654,7,observation_accepted,node=20 tof=180s gained=1 cov=7/9,0.0
+1709.9999999989925,8,observation_accepted,node=33 tof=300s gained=1 cov=8/9,0.0
+1889.9999999988288,9,observation_accepted,node=25 tof=180s gained=1 cov=9/9,0.0

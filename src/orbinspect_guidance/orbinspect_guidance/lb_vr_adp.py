@@ -1314,7 +1314,9 @@ class LbVrAdpPlanner:
 
         push_node(root_lb, root_lb, 0, 0.0, root_state, ())
         min_truncated_f = math.inf
-        best_seen_g: dict[tuple[int, int, int, int], float] = {}
+        # Multi-resource Pareto dominance table: dom_key -> non-dominated (g, rem_dv, rem_time).
+        # Guarantees lossless pruning across cost, delta-v budget, and time budget (Theorems 2-3).
+        best_seen_frontier: dict[tuple[int, int, int, int], list[tuple[float, float, float]]] = {}
 
         while lb_heap and nodes_expanded < max_exp:
             if nodes_expanded > 0 and (perf_counter() - t_start) >= budget_s:
@@ -1394,12 +1396,31 @@ class LbVrAdpPlanner:
                     continue
                 t_bin = 0 if problem._is_static else problem._time_to_bin(nxt.time_s)
                 dom_key = (nxt.node, nxt.covered_mask, nxt.visited_mask, t_bin)
-                prev_g = best_seen_g.get(dom_key)
-                if prev_g is not None and nxt_g >= prev_g - tol and problem._is_static:
-                    nodes_pruned += 1
-                    continue
-                if prev_g is None or nxt_g < prev_g:
-                    best_seen_g[dom_key] = nxt_g
+                if problem._is_static:
+                    frontier = best_seen_frontier.get(dom_key)
+                    if frontier is not None and any(
+                        pg <= nxt_g + tol
+                        and pdv >= nxt.remaining_dv - tol
+                        and pt >= nxt.remaining_time - tol
+                        for pg, pdv, pt in frontier
+                    ):
+                        nodes_pruned += 1
+                        continue
+                    if frontier is None:
+                        best_seen_frontier[dom_key] = [
+                            (nxt_g, nxt.remaining_dv, nxt.remaining_time)
+                        ]
+                    else:
+                        frontier[:] = [
+                            item
+                            for item in frontier
+                            if not (
+                                nxt_g <= item[0] + tol
+                                and nxt.remaining_dv >= item[1] - tol
+                                and nxt.remaining_time >= item[2] - tol
+                            )
+                        ]
+                        frontier.append((nxt_g, nxt.remaining_dv, nxt.remaining_time))
 
                 lb_res = problem.compute_admissible_lower_bound(nxt)
                 if not lb_res.feasible or nxt_g + lb_res.cost_lb >= best_cost - tol:

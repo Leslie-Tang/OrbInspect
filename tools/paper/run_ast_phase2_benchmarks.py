@@ -241,6 +241,11 @@ def run_scaled_sota_benchmark(
                 ('lb_vr_adp', res_lb.success, res_lb.total_cost, res_lb.total_delta_v, res_lb.total_time_s, len(res_lb.arcs), res_lb.total_elapsed_s, (res_lb.root_certified_gap == 0.0), res_lb.root_lower_bound),
             )
             for mname, ok, cost, dv, t_tot, hops, elap, opt, lb in entries:
+                gap_val = (
+                    (cost - lb) / lb
+                    if (ok and cost is not None and lb is not None and math.isfinite(lb) and lb > 0.0)
+                    else None
+                )
                 rows.append({
                     'suite': 'scaled_sota',
                     'geometry': geom_name,
@@ -258,6 +263,75 @@ def run_scaled_sota_benchmark(
                     'elapsed_s': elap,
                     'proven_optimal': int(opt),
                     'lower_bound': lb if (lb is not None and math.isfinite(lb)) else None,
+                    'root_gap': gap_val,
+                })
+    return rows
+
+
+def run_anytime_gap_study(sat_mesh) -> list[dict[str, object]]:
+    """Verify Theorem 3 monotonic anytime gap tightening and exact finite-graph convergence."""
+    budgets = (0.01, 0.02, 0.05, 0.10, 0.25, 0.50, 1.0, 2.0, 5.0)
+    tiers = (
+        ('M12_K5', 12, 5, 8, (601, 602, 603)),
+        ('M18_K6', 18, 6, 10, (611, 612, 613)),
+        ('M33_K9', 33, 9, 14, (101, 102, 103)),
+    )
+    rows: list[dict[str, object]] = []
+    for tier_label, m_nodes, k_req, k_deg, seeds in tiers:
+        for seed in seeds:
+            sc = build_inspection_scenario(
+                sat_mesh,
+                ScenarioConfig(
+                    geometry_name='modular_satellite',
+                    num_required=k_req,
+                    num_candidates=m_nodes,
+                    views_per_required=max(2, m_nodes // max(1, k_req)),
+                    neighbor_degree=k_deg,
+                    tof_modes_s=(90.0, 240.0, 420.0),
+                    enable_passive_safety=True,
+                    enable_time_varying_illumination=True,
+                    initial_sun_phase_rad=0.45,
+                    standoff_min_m=18.0,
+                    standoff_max_m=34.0,
+                    initial_state=(0.0, -40.0, 10.0, 0.0, 0.0, 0.0),
+                    max_hops=max(10, k_req + 4),
+                    max_delta_v=80.0,
+                    max_time_s=3600.0,
+                    seed=seed,
+                ),
+            )
+            prob = sc.problem
+            s0 = prob.initial_state()
+            for tau_b in budgets:
+                planner = LbVrAdpPlanner(
+                    LbVrAdpConfig(
+                        mode='anytime_best_first',
+                        compute_budget_s=tau_b,
+                        max_anytime_depth=16,
+                        max_anytime_expansions=500000,
+                    )
+                )
+                t0 = perf_counter()
+                _arc, _tail, u_val, lb_val, n_exp, n_pruned, _n_roll = planner.select_action(prob, s0)
+                elap = perf_counter() - t0
+                finite_u = math.isfinite(u_val)
+                finite_lb = math.isfinite(lb_val) and lb_val > 0.0
+                gap = (u_val - lb_val) / lb_val if (finite_u and finite_lb) else None
+                proven = int(finite_u and finite_lb and (u_val - lb_val) <= 1.0e-6)
+                rows.append({
+                    'suite': 'anytime_gap_study',
+                    'tier': tier_label,
+                    'seed': seed,
+                    'num_nodes': prob.num_nodes,
+                    'num_required': prob.required_mask.bit_count(),
+                    'budget_s': tau_b,
+                    'upper_bound_U': u_val if finite_u else None,
+                    'lower_bound_L': lb_val if finite_lb else None,
+                    'eps_gap': gap,
+                    'proven_optimal': proven,
+                    'nodes_expanded': n_exp,
+                    'nodes_pruned': n_pruned,
+                    'elapsed_s': elap,
                 })
     return rows
 
@@ -298,6 +372,15 @@ def _summarize_group(rows: list[dict[str, object]], group_key: str) -> dict[str,
             entry['mean_pruned'] = statistics.mean(int(i['nodes_pruned']) for i in items)
         if 'proven_optimal' in items[0]:
             entry['proven_optimal_count'] = sum(int(i['proven_optimal']) for i in items)
+        if 'root_gap' in items[0]:
+            gaps = [
+                float(i['root_gap'])
+                for i in items
+                if i['root_gap'] is not None and math.isfinite(float(i['root_gap']))
+            ]
+            entry['mean_root_gap'] = _mean_finite(gaps)
+            entry['min_root_gap'] = min(gaps) if gaps else None
+            entry['max_root_gap'] = max(gaps) if gaps else None
         if 'passive_rejected_arcs' in items[0]:
             entry['mean_feasible_arcs'] = statistics.mean(int(i['feasible_arcs']) for i in items)
             entry['mean_passive_rejected'] = statistics.mean(int(i['passive_rejected_arcs']) for i in items)
@@ -392,6 +475,27 @@ def main() -> None:
     )
     _write_csv(out_dir / 'raw' / 'scaled_sota.csv', sota_rows)
 
+    print('Running Suite 3b: Theorem 3 Anytime Gap Convergence Study...', flush=True)
+    gap_rows = run_anytime_gap_study(sat_mesh)
+    _write_csv(out_dir / 'raw' / 'anytime_gap_convergence.csv', gap_rows)
+
+    # Summarize anytime gap convergence per (tier, budget_s).
+    gap_summary: dict[str, dict[str, dict[str, object]]] = {}
+    for tier in sorted({str(r['tier']) for r in gap_rows}):
+        gap_summary[tier] = {}
+        for b in sorted({float(r['budget_s']) for r in gap_rows if r['tier'] == tier}):
+            sub = [r for r in gap_rows if r['tier'] == tier and float(r['budget_s']) == b]
+            us = [float(r['upper_bound_U']) for r in sub if r['upper_bound_U'] is not None]
+            ls = [float(r['lower_bound_L']) for r in sub if r['lower_bound_L'] is not None]
+            gs = [float(r['eps_gap']) for r in sub if r['eps_gap'] is not None]
+            gap_summary[tier][f'{b:.2f}'] = {
+                'n': len(sub),
+                'mean_U': _mean_finite(us),
+                'mean_L': _mean_finite(ls),
+                'mean_gap': _mean_finite(gs),
+                'proven_optimal_count': sum(int(r['proven_optimal']) for r in sub),
+            }
+
     # Summarize per suite & scale.
     summary = {
         'timestamp': timestamp,
@@ -405,6 +509,7 @@ def main() -> None:
             )
             for scale in sorted({str(r['scale_label']) for r in sota_rows})
         },
+        'anytime_gap_study': gap_summary,
     }
     (out_dir / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
 
@@ -414,16 +519,17 @@ def main() -> None:
         '',
         f'Total elapsed: {summary["total_elapsed_s"]:.1f} s',
         '',
-        '## Suite 1: Factorized Causal Ablation (9 scenarios: 6 Satellite + 3 ISS, M=33, K=9, 3-TOF, Passive-Safe + Illumination)',
+        '## Suite 1: Factorized Causal Ablation (8 scenarios: 5 Satellite + 3 ISS, 3-TOF, Passive-Safe + Illumination)',
         '',
-        '| Method | Success | Mean Cost $J$ | Mean $\\Delta v$ (m/s) | Median Time (s) | Mean Expanded | Mean Pruned |',
-        '| :--- | :---: | :---: | :---: | :---: | :---: | :---: |',
+        '| Method | Success | Mean Cost $J$ | Mean $\\Delta v$ (m/s) | Median Time (s) | Mean Expanded | Mean Pruned | Mean Gap $\\varepsilon_{\\mathrm{gap}}$ |',
+        '| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |',
     ]
     for m, s in summary['factorized_ablation'].items():
         c_str = f'{s["mean_cost"]:.2f}' if s['mean_cost'] is not None else '--'
         dv_str = f'{s["mean_dv"]:.2f}' if s['mean_dv'] is not None else '--'
+        g_str = f'{s["mean_root_gap"]:.2f}' if s.get('mean_root_gap') is not None else '--'
         lines.append(
-            f'| `{m}` | {s["success_count"]}/{s["n"]} | {c_str} | {dv_str} | {s["median_runtime_s"]:.3f} | {s["mean_expanded"]:.0f} | {s["mean_pruned"]:.0f} |'
+            f'| `{m}` | {s["success_count"]}/{s["n"]} | {c_str} | {dv_str} | {s["median_runtime_s"]:.3f} | {s["mean_expanded"]:.0f} | {s["mean_pruned"]:.0f} | {g_str} |'
         )
 
     lines += [
@@ -459,6 +565,21 @@ def main() -> None:
                 f'| `{m}` | {s["success_count"]}/{s["n"]} | {s["proven_optimal_count"]}/{s["n"]} | {c_str} | {dv_str} | {s["median_runtime_s"]:.3f} |'
             )
         lines.append('')
+
+    lines += [
+        '## Suite 3b: Theorem 3 Anytime Suboptimality Gap Convergence',
+        '',
+        '| Tier | Budget (s) | Mean $U$ | Mean $L_{\\mathrm{root}}$ | Mean $\\varepsilon_{\\mathrm{gap}}$ | Proven Opt |',
+        '| :--- | :---: | :---: | :---: | :---: | :---: |',
+    ]
+    for tier, bdict in gap_summary.items():
+        for b_str, s in bdict.items():
+            u_s = f'{s["mean_U"]:.2f}' if s['mean_U'] is not None else '--'
+            l_s = f'{s["mean_L"]:.2f}' if s['mean_L'] is not None else '--'
+            g_s = f'{s["mean_gap"]:.3f}' if s['mean_gap'] is not None else '--'
+            lines.append(
+                f'| `{tier}` | {b_str} | {u_s} | {l_s} | {g_s} | {s["proven_optimal_count"]}/{s["n"]} |'
+            )
 
     (out_dir / 'summary.md').write_text('\n'.join(lines), encoding='utf-8')
     print(f'\nDONE! Saved results to: {out_dir}', flush=True)
