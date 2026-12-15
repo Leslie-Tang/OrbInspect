@@ -70,6 +70,8 @@ class LbVrAdpConfig:
     enable_fortification: bool = True
     enable_lb_pruning: bool = True
     enable_incumbent_polish: bool = True
+    enable_dual_queue: bool = True
+    enable_set_cover_seed: bool = True
     replan_step_budget_ratio: float = 0.35
     # Optional subset of base heuristics: ('ratio', 'mrv_deadline', 'shortest_connector', 'window_pacing', 'edf_fast')
     base_policies: tuple[str, ...] = ('ratio', 'mrv_deadline', 'shortest_connector', 'window_pacing', 'edf_fast')
@@ -1000,6 +1002,7 @@ class LbVrAdpPlanner:
         incumbent_tail: tuple[DirectedArc, ...] = (),
         incumbent_cost: float = math.inf,
         budget_override_s: float | None = None,
+        trace_out: list[dict[str, float | int]] | None = None,
     ) -> tuple[
         DirectedArc | None,
         tuple[DirectedArc, ...],
@@ -1039,6 +1042,7 @@ class LbVrAdpPlanner:
                 best_tail,
                 root_lb_res.cost_lb,
                 budget_override_s=budget_override_s,
+                trace_out=trace_out,
             )
         return self._select_action_fixed_depth(
             problem, state, best_cost, best_tail, root_lb_res.cost_lb
@@ -1195,6 +1199,7 @@ class LbVrAdpPlanner:
         root_lb: float,
         *,
         budget_override_s: float | None = None,
+        trace_out: list[dict[str, float | int]] | None = None,
     ) -> tuple[
         DirectedArc | None,
         tuple[DirectedArc, ...],
@@ -1267,7 +1272,11 @@ class LbVrAdpPlanner:
         # Feasibility-first deterministic beam fallback when root portfolio returns +inf
         # (prevents high-branching M=60..100 nodes from exhausting budget on child LBs before
         # finding an initial certified incumbent; strictly preserves Theorems 1--3).
-        if not math.isfinite(best_cost) and self.config.enable_fortification:
+        if (
+            not math.isfinite(best_cost)
+            and self.config.enable_fortification
+            and self.config.enable_set_cover_seed
+        ):
             b_cost, b_route, b_cnt = self._feasibility_beam_dive(
                 problem,
                 root_state,
@@ -1314,6 +1323,14 @@ class LbVrAdpPlanner:
 
         push_node(root_lb, root_lb, 0, 0.0, root_state, ())
         min_truncated_f = math.inf
+        running_lb = root_lb  # Theorem 3 monotonic running lower bound L_i = min(U_i, max(L_{i-1}, F_i))
+        if trace_out is not None:
+            trace_out.append({
+                'expansion': 0,
+                'elapsed_s': perf_counter() - t_start,
+                'L': min(best_cost, running_lb) if math.isfinite(best_cost) else running_lb,
+                'U': best_cost,
+            })
         # Multi-resource Pareto dominance table: dom_key -> non-dominated (g, rem_dv, rem_time).
         # Guarantees lossless pruning across cost, delta-v budget, and time budget (Theorems 2-3).
         best_seen_frontier: dict[tuple[int, int, int, int], list[tuple[float, float, float]]] = {}
@@ -1339,7 +1356,9 @@ class LbVrAdpPlanner:
             #     to dive rapidly toward a certified completion!
             #   - Once best_cost < inf: alternate 2 focal pops (tightening U) with 1 lb_heap pop
             #     (raising certified lower bound L_root).
-            use_focal = (not math.isfinite(best_cost)) or (nodes_expanded % 3 != 0)
+            use_focal = self.config.enable_dual_queue and (
+                (not math.isfinite(best_cost)) or (nodes_expanded % 3 != 0)
+            )
             nid = -1
             if use_focal:
                 while focal_heap and focal_heap[0][2] in closed_ids:
@@ -1423,12 +1442,31 @@ class LbVrAdpPlanner:
                         frontier.append((nxt_g, nxt.remaining_dv, nxt.remaining_time))
 
                 lb_res = problem.compute_admissible_lower_bound(nxt)
-                if not lb_res.feasible or nxt_g + lb_res.cost_lb >= best_cost - tol:
+                if not lb_res.feasible or (
+                    self.config.enable_lb_pruning and nxt_g + lb_res.cost_lb >= best_cost - tol
+                ):
                     nodes_pruned += 1
                     continue
                 push_node(nxt_g + lb_res.cost_lb, lb_res.cost_lb, depth + 1, nxt_g, nxt, nxt_prefix)
 
-        # Final incumbent polish pass if budget permits (strictly verified, <= 4 ms).
+            # Update monotonic running lower bound L_i after each complete node expansion.
+            while lb_heap and lb_heap[0][1] in closed_ids:
+                heapq.heappop(lb_heap)
+            step_f = min_truncated_f
+            if lb_heap:
+                step_f = min(step_f, lb_heap[0][0])
+            if math.isfinite(step_f):
+                running_lb = max(running_lb, step_f)
+            if trace_out is not None:
+                l_cur = min(best_cost, running_lb) if math.isfinite(best_cost) else running_lb
+                trace_out.append({
+                    'expansion': nodes_expanded,
+                    'elapsed_s': perf_counter() - t_start,
+                    'L': l_cur,
+                    'U': best_cost,
+                })
+
+        # Final incumbent polish pass if budget permits (strictly verified, <= 8 ms).
         if do_polish and math.isfinite(best_cost) and best_tail:
             p_cost, p_route = _polish_incumbent(
                 problem,
@@ -1441,14 +1479,14 @@ class LbVrAdpPlanner:
                 best_cost = p_cost
                 best_tail = p_route
 
-        # Compute exact Theorem 3 certified lower bound over ALL remaining unexpanded frontier nodes.
+        # Compute exact Theorem 3 monotonic certified lower bound L_i = min(U_i, max(L_{i-1}, F_i)).
         while lb_heap and lb_heap[0][1] in closed_ids:
             heapq.heappop(lb_heap)
         frontier_lb = min_truncated_f
         if lb_heap:
             frontier_lb = min(frontier_lb, lb_heap[0][0])
         if math.isfinite(frontier_lb):
-            certified_lb = min(best_cost, max(root_lb, frontier_lb))
+            certified_lb = min(best_cost, max(running_lb, frontier_lb))
         else:
             certified_lb = best_cost if math.isfinite(best_cost) else math.inf
 

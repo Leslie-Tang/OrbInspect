@@ -1,0 +1,225 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{flores2014review,faghihi2022kinodynamic,nakka2022information,apodaca2025trajectory}
+\citation{clohessy1960terminal,deka2023astrodynamics,hou2024relative}
+\citation{damico2006proximity,breger2008safe}
+\citation{mayne2005robust,wang2026cja}
+\citation{nakka2022information,stephenson2026two}
+\citation{faghihi2022kinodynamic,faghihi2023multiple,deka2023astrodynamics}
+\citation{jiao2023cja}
+\citation{zhou2026tomographic}
+\citation{han2026cja}
+\citation{wei2024cja,wang2026cja}
+\citation{weiss2015mpc,szmuk2020successive,malyuta2022convex,zhang2022ast}
+\citation{current1989covering,noon1993gtsp}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{1}{Introduction}{section.1}{}}
+\citation{bertsekas1997combinatorial,bertsekas2020rollout}
+\citation{bertsekas2020rollout}
+\citation{hansen2007anytime,likhachev2008anytime}
+\citation{nasa_iss_gltf_model}
+\citation{macenski2022ros2}
+\citation{scott2003view}
+\citation{englot2013three,bircher2016receding}
+\citation{faghihi2022kinodynamic,faghihi2023multiple}
+\citation{faghihi2024pose}
+\citation{deka2023astrodynamics}
+\citation{apodaca2025trajectory}
+\citation{zhou2026tomographic}
+\citation{jiao2023cja,hou2024relative,zhou2026formation}
+\citation{maestrini2022guidance,wei2024cja,han2026cja}
+\citation{hibbard2023coordinated}
+\citation{nakka2022information,vanwijk2024inspection,stephenson2026two}
+\citation{jiao2023cja}
+\citation{han2026cja}
+\citation{wang2026cja}
+\citation{clohessy1960terminal,wertz2011space}
+\citation{williams2002inspection}
+\citation{damico2006proximity}
+\citation{breger2008safe}
+\citation{weiss2015mpc,szmuk2020successive,malyuta2022convex,zhang2022ast,ames2017barrier,wabersich2023predictive,wang2024inspection,wang2026cja}
+\citation{mayne2005robust}
+\citation{current1989covering,noon1993gtsp}
+\citation{nemhauser1978submodular,chvatal1979greedy}
+\citation{ropke2006alns}
+\citation{huangfu2018highs}
+\citation{kocsis2006bandit,alshiekh2018shielding}
+\citation{bertsekas1997combinatorial,bertsekas2020rollout}
+\citation{hansen2007anytime,likhachev2008anytime}
+\citation{bertsekas2020rollout}
+\citation{hansen2007anytime}
+\citation{clohessy1960terminal}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{2}{section.2}\protected@file@percent }
+\newlabel{sec:related}{{2}{2}{Related Work}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}On-Orbit Inspection, Illumination, and Formation Design}{2}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Passive Safety, Tracking Tubes, and Anytime Rollout}{2}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}System Dynamics, Illumination, and Multi-Mode Passive-Safe Orbital Arcs}{2}{section.3}\protected@file@percent }
+\newlabel{sec:system}{{3}{2}{System Dynamics, Illumination, and Multi-Mode Passive-Safe Orbital Arcs}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Relative Planning Model vs. Nonlinear Two-Body+$J_2$ Truth Dynamics}{2}{subsection.3.1}\protected@file@percent }
+\newlabel{eq:hcw}{{1}{2}{Relative Planning Model vs. Nonlinear Two-Body+\texorpdfstring {$J_2$}{J2} Truth Dynamics}{equation.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Overview of the closed-loop LB-VR-ADP framework: (I) 3D spacecraft mesh and prescribed required-target set $\mathcal  {K}$; (II) rectangular camera field-of-view visibility, BVH line-of-sight occlusion, and rotating solar/shadow acceptance $G_j(t)$ forming state $s$; (III) multi-TOF HCW boundary-value synthesis audited for actuation/slew limits, continuous-time tracking-tube clearance, and 600~s passive-abort drift to construct passive-safe SOOAs; (IV) dual-frontier anytime rollout ($\mathcal  {O}_L,\mathcal  {O}_U$) combining portfolio $\mathcal  {M}$, Set-Cover seeding, fortified tail carryover $\tilde  {\pi }_k$ with multi-TOF suffix polish, and dual set-cover lower bounds certifying $L \le V^\star (s) \le U$ (Theorems~\ref {thm:viability}--\ref {thm:anytime}); and (V) 20~Hz LQR + nonlinear $J_2$ closed-loop tracking ($\left \lVert \mathbf  {e}_r \right \rVert _2 \le r_{\mathrm  {tube}}^{\mathrm  {cont}}$, Theorem~\ref {thm:tube}) with event-triggered online replanning (valid tail retained; invalidated tail triggers replanning).}}{3}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:architecture}{{1}{3}{Overview of the closed-loop LB-VR-ADP framework: (I) 3D spacecraft mesh and prescribed required-target set $\mathcal {K}$; (II) rectangular camera field-of-view visibility, BVH line-of-sight occlusion, and rotating solar/shadow acceptance $G_j(t)$ forming state $s$; (III) multi-TOF HCW boundary-value synthesis audited for actuation/slew limits, continuous-time tracking-tube clearance, and 600~s passive-abort drift to construct passive-safe SOOAs; (IV) dual-frontier anytime rollout ($\mathcal {O}_L,\mathcal {O}_U$) combining portfolio $\mathcal {M}$, Set-Cover seeding, fortified tail carryover $\tilde {\pi }_k$ with multi-TOF suffix polish, and dual set-cover lower bounds certifying $L \le V^\star (s) \le U$ (Theorems~\ref {thm:viability}--\ref {thm:anytime}); and (V) 20~Hz LQR + nonlinear $J_2$ closed-loop tracking ($\norm {\mathbf {e}_r}_2 \le r_{\mathrm {tube}}^{\mathrm {cont}}$, Theorem~\ref {thm:tube}) with event-triggered online replanning (valid tail retained; invalidated tail triggers replanning)}{figure.caption.1}{}}
+\newlabel{eq:nl-j2}{{2}{3}{Relative Planning Model vs. Nonlinear Two-Body+\texorpdfstring {$J_2$}{J2} Truth Dynamics}{equation.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Time-Varying Orbital Illumination and Camera Visibility}{3}{subsection.3.2}\protected@file@percent }
+\newlabel{sec:illum}{{3.2}{3}{Time-Varying Orbital Illumination and Camera Visibility}{subsection.3.2}{}}
+\newlabel{eq:sun-vec}{{3}{3}{Time-Varying Orbital Illumination and Camera Visibility}{equation.3}{}}
+\citation{bertsekas2020rollout}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Variable-TOF Multi-Mode SOOAs}{4}{subsection.3.3}\protected@file@percent }
+\newlabel{eq:bvp}{{4}{4}{Variable-TOF Multi-Mode SOOAs}{equation.4}{}}
+\newlabel{eq:tube-clear}{{5}{4}{Variable-TOF Multi-Mode SOOAs}{equation.5}{}}
+\newlabel{prob:mm-sooa}{{1}{4}{}{problem.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Lower-Bound-Guided Fortified Rollout ADP and Theoretical Guarantees}{4}{section.4}\protected@file@percent }
+\newlabel{sec:algorithm}{{4}{4}{Lower-Bound-Guided Fortified Rollout ADP and Theoretical Guarantees}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Time- and Resource-Coupled Markov Decision State}{4}{subsection.4.1}\protected@file@percent }
+\newlabel{eq:state}{{6}{4}{Time- and Resource-Coupled Markov Decision State}{equation.6}{}}
+\citation{hansen2007anytime}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Illumination-Aware Base Portfolio and Fortified Rollout}{5}{subsection.4.2}\protected@file@percent }
+\newlabel{thm:viability}{{1}{5}{}{theorem.1}{}}
+\newlabel{eq:thm1}{{7}{5}{}{equation.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Admissible Dual Set-Cover Lower Bound and Lossless Pruning}{5}{subsection.4.3}\protected@file@percent }
+\newlabel{eq:cover-set}{{8}{5}{Admissible Dual Set-Cover Lower Bound and Lossless Pruning}{equation.8}{}}
+\newlabel{eq:dual-sc}{{9}{5}{Admissible Dual Set-Cover Lower Bound and Lossless Pruning}{equation.9}{}}
+\newlabel{eq:admissible-lb}{{10}{5}{Admissible Dual Set-Cover Lower Bound and Lossless Pruning}{equation.10}{}}
+\newlabel{thm:pruning}{{2}{5}{}{theorem.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Dual-Frontier Anytime Search and Optimality-Gap Certificate}{6}{subsection.4.4}\protected@file@percent }
+\newlabel{thm:anytime}{{3}{6}{}{theorem.3}{}}
+\newlabel{eq:gap}{{11}{6}{}{equation.11}{}}
+\@writefile{loa}{\contentsline {algorithm}{\numberline {1}{\ignorespaces Dual-Frontier Anytime LB-VR-ADP Step}}{6}{algorithm.1}\protected@file@percent }
+\newlabel{alg:lb-vr-adp}{{1}{6}{Dual-Frontier Anytime LB-VR-ADP Step}{algorithm.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Lyapunov Tracking Tube and Event-Triggered Online Replanning}{6}{subsection.4.5}\protected@file@percent }
+\newlabel{sec:tube}{{4.5}{6}{Lyapunov Tracking Tube and Event-Triggered Online Replanning}{subsection.4.5}{}}
+\citation{nasa_iss_gltf_model}
+\citation{bircher2016receding}
+\citation{ropke2006alns}
+\citation{kocsis2006bandit}
+\citation{huangfu2018highs}
+\newlabel{eq:kd-mat}{{12}{7}{Lyapunov Tracking Tube and Event-Triggered Online Replanning}{equation.12}{}}
+\newlabel{eq:err-dyn}{{13}{7}{Lyapunov Tracking Tube and Event-Triggered Online Replanning}{equation.13}{}}
+\newlabel{eq:tube-radii}{{14}{7}{Lyapunov Tracking Tube and Event-Triggered Online Replanning}{equation.14}{}}
+\newlabel{thm:tube}{{4}{7}{}{theorem.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Orbital, sensing, safety, and planner parameters.}}{7}{table.caption.2}\protected@file@percent }
+\newlabel{tab:params}{{1}{7}{Orbital, sensing, safety, and planner parameters}{table.caption.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Simulation Setup and Evaluation Protocol}{7}{section.5}\protected@file@percent }
+\newlabel{sec:setup}{{5}{7}{Simulation Setup and Evaluation Protocol}{section.5}{}}
+\newlabel{fig:physics-dv}{{2a}{8}{Maneuver $\dv $ across regimes}{figure.caption.3}{}}
+\newlabel{sub@fig:physics-dv}{{a}{8}{Maneuver $\dv $ across regimes}{figure.caption.3}{}}
+\newlabel{fig:physics-audit}{{2b}{8}{Multi-TOF arc audit share}{figure.caption.3}{}}
+\newlabel{sub@fig:physics-audit}{{b}{8}{Multi-TOF arc audit share}{figure.caption.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Suite 1 astrodynamics physics ablation across Modular Satellite and NASA ISS meshes: (a) maneuver-effort progression showing 55.4\% active-only $\Delta v$ savings from variable-TOF transfers; (b) multi-TOF arc audit composition showing passive-abort drift rejecting 14--21\% of audited arcs.}}{8}{figure.caption.3}\protected@file@percent }
+\newlabel{fig:physics}{{2}{8}{Suite 1 astrodynamics physics ablation across Modular Satellite and NASA ISS meshes: (a) maneuver-effort progression showing 55.4\% active-only $\dv $ savings from variable-TOF transfers; (b) multi-TOF arc audit composition showing passive-abort drift rejecting 14--21\% of audited arcs}{figure.caption.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Suite 1: Astrodynamics physics ablation (6 scenarios: 3 Satellite + 3 ISS, $K=9$).}}{8}{table.caption.4}\protected@file@percent }
+\newlabel{tab:physics}{{2}{8}{Suite 1: Astrodynamics physics ablation (6 scenarios: 3 Satellite + 3 ISS, $K=9$)}{table.caption.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Results and Analysis}{8}{section.6}\protected@file@percent }
+\newlabel{sec:results}{{6}{8}{Results and Analysis}{section.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Physics Ablation and On-Grid/Off-Grid Nonlinear $J_2$ Cutouts}{8}{subsection.6.1}\protected@file@percent }
+\newlabel{fig:ablation-cost}{{3a}{8}{Per-seed cost $J$ \& success}{figure.caption.5}{}}
+\newlabel{sub@fig:ablation-cost}{{a}{8}{Per-seed cost $J$ \& success}{figure.caption.5}{}}
+\newlabel{fig:ablation-frontier}{{3b}{8}{Cost--speed frontier}{figure.caption.5}{}}
+\newlabel{sub@fig:ablation-frontier}{{b}{8}{Cost--speed frontier}{figure.caption.5}{}}
+\newlabel{fig:ablation-gap}{{3c}{8}{Single-search per-expansion $(L_i, U_i)$ and $\varepsilon _{\mathrm {gap},i}$ monotonicity (Theorem~\ref {thm:anytime})}{figure.caption.5}{}}
+\newlabel{sub@fig:ablation-gap}{{c}{8}{Single-search per-expansion $(L_i, U_i)$ and $\varepsilon _{\mathrm {gap},i}$ monotonicity (Theorem~\ref {thm:anytime})}{figure.caption.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Suite 2 planner comparison and Theorem~\ref {thm:anytime} single-search monotonicity verification: (a) lossless fixed-depth pruning equivalence (F-d2 Exh = LB, $J=69.68$); (b) cost--speed frontier showing 20.7$\times $ speedup over exhaustive depth-2 ($16.01/0.775$) at $J=67.20$; (c) true single-search per-expansion traces verifying strict $L_{i+1} \ge L_i$ and $U_{i+1} \le U_i$ on $M=12, K=5$ (left) and monotonic $\varepsilon _{\mathrm  {gap},i}$ contraction across $M \in \{12, 18, 33\}$ within a 2~s call (right).}}{8}{figure.caption.5}\protected@file@percent }
+\newlabel{fig:ablation}{{3}{8}{Suite 2 planner comparison and Theorem~\ref {thm:anytime} single-search monotonicity verification: (a) lossless fixed-depth pruning equivalence (F-d2 Exh = LB, $J=69.68$); (b) cost--speed frontier showing 20.7$\times $ speedup over exhaustive depth-2 ($16.01/0.775$) at $J=67.20$; (c) true single-search per-expansion traces verifying strict $L_{i+1} \ge L_i$ and $U_{i+1} \le U_i$ on $M=12, K=5$ (left) and monotonic $\varepsilon _{\mathrm {gap},i}$ contraction across $M \in \{12, 18, 33\}$ within a 2~s call (right)}{figure.caption.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}Planner Variants, Component Ablation, and Single-Search Monotonicity}{8}{subsection.6.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Suite 2: Planner variant progression (top) and matched-budget ($\tau _{\mathrm  {comp}} = 0.25\,\mathrm  {s}$) component ablation (bottom) on 8 frozen scenarios (5 Satellite + 3 ISS; bold marks best cost, fuel, or gap in each column).}}{9}{table.caption.6}\protected@file@percent }
+\newlabel{tab:ablation}{{3}{9}{Suite 2: Planner variant progression (top) and matched-budget ($\tau _{\mathrm {comp}} = 0.25\,\mathrm {s}$) component ablation (bottom) on 8 frozen scenarios (5 Satellite + 3 ISS; bold marks best cost, fuel, or gap in each column)}{table.caption.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.3}Multi-Scale SOTA Comparison and Exact Illumination/$\mathrm  {SO}(3)$ Audit}{9}{subsection.6.3}\protected@file@percent }
+\newlabel{fig:sota-comp}{{4a}{9}{Mission completion matrix across all 25 scenarios (5 seeds/scale)}{figure.caption.8}{}}
+\newlabel{sub@fig:sota-comp}{{a}{9}{Mission completion matrix across all 25 scenarios (5 seeds/scale)}{figure.caption.8}{}}
+\newlabel{fig:sota-cost}{{4b}{9}{Composite cost $J$ scaling}{figure.caption.8}{}}
+\newlabel{sub@fig:sota-cost}{{b}{9}{Composite cost $J$ scaling}{figure.caption.8}{}}
+\newlabel{fig:sota-time}{{4c}{9}{Median runtime scaling}{figure.caption.8}{}}
+\newlabel{sub@fig:sota-time}{{c}{9}{Median runtime scaling}{figure.caption.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Suite 3 multi-scale SOTA benchmark ($M \in \{33, 36, 60, 100\}$, 25 scenarios): (a) completion matrix; (b) composite cost $J$ scaling across satellite (S33--S100) and ISS (I36--I60); (c) log-scale runtime scaling showing sub-0.88~s efficiency.}}{9}{figure.caption.8}\protected@file@percent }
+\newlabel{fig:sota}{{4}{9}{Suite 3 multi-scale SOTA benchmark ($M \in \{33, 36, 60, 100\}$, 25 scenarios): (a) completion matrix; (b) composite cost $J$ scaling across satellite (S33--S100) and ISS (I36--I60); (c) log-scale runtime scaling showing sub-0.88~s efficiency}{figure.caption.8}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Suite 3: Multi-scale and cross-geometry SOTA comparison across 25 passive-safe, rotating-illumination scenarios (5 seeds per scale, 4 TOF modes; mean $\pm $ standard deviation (SD) over completed seeds; bold marks strictly winning completion, cost, or fuel metrics per scale).}}{10}{table.caption.7}\protected@file@percent }
+\newlabel{tab:sota}{{4}{10}{Suite 3: Multi-scale and cross-geometry SOTA comparison across 25 passive-safe, rotating-illumination scenarios (5 seeds per scale, 4 TOF modes; mean $\pm $ standard deviation (SD) over completed seeds; bold marks strictly winning completion, cost, or fuel metrics per scale)}{table.caption.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.4}Closed-Loop Nonlinear $J_2$ Online Contingency Validation}{10}{subsection.6.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Suite 4: Closed-loop 20~Hz nonlinear two-body+$J_2$ online contingency campaign under identical event-triggered replanning (24 missions/method: 5 Satellite + 3 ISS $\times $ Scenarios A--C; top block: independent nominal plans; bottom block: frozen shared-snapshot replay handing identical post-trigger states and blocked node IDs to all methods).}}{10}{table.caption.9}\protected@file@percent }
+\newlabel{tab:online}{{5}{10}{Suite 4: Closed-loop 20~Hz nonlinear two-body+$J_2$ online contingency campaign under identical event-triggered replanning (24 missions/method: 5 Satellite + 3 ISS $\times $ Scenarios A--C; top block: independent nominal plans; bottom block: frozen shared-snapshot replay handing identical post-trigger states and blocked node IDs to all methods)}{table.caption.9}{}}
+\citation{macenski2022ros2}
+\citation{maestrini2022guidance,wei2024cja}
+\newlabel{fig:online-fuel}{{5a}{11}{Executed $\dv $ by contingency}{figure.caption.10}{}}
+\newlabel{sub@fig:online-fuel}{{a}{11}{Executed $\dv $ by contingency}{figure.caption.10}{}}
+\newlabel{fig:online-pareto}{{5b}{11}{Latency--viability Pareto}{figure.caption.10}{}}
+\newlabel{sub@fig:online-pareto}{{b}{11}{Latency--viability Pareto}{figure.caption.10}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Suite 4 closed-loop 20~Hz nonlinear two-body+$J_2$ online contingency campaign: (a) per-mission executed $\Delta v$ and completion across Scenarios A--C; (b) full-continuation latency vs.\ viability showing LB-VR-ADP Online achieving 24/24 recovery in 0.259~s mean latency.}}{11}{figure.caption.10}\protected@file@percent }
+\newlabel{fig:online}{{5}{11}{Suite 4 closed-loop 20~Hz nonlinear two-body+$J_2$ online contingency campaign: (a) per-mission executed $\dv $ and completion across Scenarios A--C; (b) full-continuation latency vs.\ viability showing LB-VR-ADP Online achieving 24/24 recovery in 0.259~s mean latency}{figure.caption.10}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.5}ROS 2 Jazzy and Gazebo Harmonic Integration}{11}{subsection.6.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Discussion and Limitations}{11}{section.7}\protected@file@percent }
+\newlabel{sec:discussion}{{7}{11}{Discussion and Limitations}{section.7}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Conclusion}{11}{section.8}\protected@file@percent }
+\newlabel{sec:conclusion}{{8}{11}{Conclusion}{section.8}{}}
+\bibstyle{elsarticle-num}
+\bibdata{references}
+\bibcite{flores2014review}{{1}{}{{}}{{}}}
+\bibcite{faghihi2022kinodynamic}{{2}{}{{}}{{}}}
+\newlabel{fig:detour-a}{{6a}{12}{Scenario~A: Target injection}{figure.caption.11}{}}
+\newlabel{sub@fig:detour-a}{{a}{12}{Scenario~A: Target injection}{figure.caption.11}{}}
+\newlabel{fig:detour-b}{{6b}{12}{Scenario~B: Viewpoint invalidation}{figure.caption.11}{}}
+\newlabel{sub@fig:detour-b}{{b}{12}{Scenario~B: Viewpoint invalidation}{figure.caption.11}{}}
+\newlabel{fig:detour-c}{{6c}{12}{Scenario~C: 360~s hold \& shadow shift}{figure.caption.11}{}}
+\newlabel{sub@fig:detour-c}{{c}{12}{Scenario~C: 360~s hold \& shadow shift}{figure.caption.11}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Representative 3D online contingency detours on the 247,525-triangle NASA ISS mesh (seed 401, where Open-Loop Static fails all three contingencies while LB-VR-ADP Online completes 9/9 required targets in all three): (a) Scenario~A replans after leg~2 to observe three newly injected surface targets (gold stars with sightlines); (b) Scenario~B diverts cleanly around two invalidated viewpoints (red crosses) with a sample unpowered passive-abort drift arc (green dotted) coasting clear of the structure; (c) Scenario~C re-times transfers after the 360~s safing hold to recover a target lost to the rotated solar vector $\hat  {\mathbf  {s}}(t_0) \to \hat  {\mathbf  {s}}(t_{\mathrm  {hold}})$.}}{12}{figure.caption.11}\protected@file@percent }
+\newlabel{fig:detours}{{6}{12}{Representative 3D online contingency detours on the 247,525-triangle NASA ISS mesh (seed 401, where Open-Loop Static fails all three contingencies while LB-VR-ADP Online completes 9/9 required targets in all three): (a) Scenario~A replans after leg~2 to observe three newly injected surface targets (gold stars with sightlines); (b) Scenario~B diverts cleanly around two invalidated viewpoints (red crosses) with a sample unpowered passive-abort drift arc (green dotted) coasting clear of the structure; (c) Scenario~C re-times transfers after the 360~s safing hold to recover a target lost to the rotated solar vector $\hat {\mathbf {s}}(t_0) \to \hat {\mathbf {s}}(t_{\mathrm {hold}})$}{figure.caption.11}{}}
+\newlabel{fig:traces-iss-tube}{{7a}{12}{ISS tracking error vs.\ tube}{figure.caption.12}{}}
+\newlabel{sub@fig:traces-iss-tube}{{a}{12}{ISS tracking error vs.\ tube}{figure.caption.12}{}}
+\newlabel{fig:traces-clr}{{7b}{12}{ISS exact full-mesh clearance}{figure.caption.12}{}}
+\newlabel{sub@fig:traces-clr}{{b}{12}{ISS exact full-mesh clearance}{figure.caption.12}{}}
+\newlabel{fig:traces-sat-tube}{{7c}{12}{Satellite tracking error vs.\ tube}{figure.caption.12}{}}
+\newlabel{sub@fig:traces-sat-tube}{{c}{12}{Satellite tracking error vs.\ tube}{figure.caption.12}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Empirical 20~Hz nonlinear two-body+$J_2$ closed-loop traces during Scenario~B (viewpoint invalidation) with bounded navigation and thruster disturbances: (a) ISS position tracking error vs.\ analytical $r_{\mathrm  {tube}} = 0.1714\,\mathrm  {m}$ (peak 4.0~mm, 0 violations); (b) exact uncapped 247k-triangle ISS full-mesh clearance margin (min $+4.85\,\mathrm  {m}$); (c) Modular Satellite position tracking error vs.\ $r_{\mathrm  {tube}}$ (peak 3.7~mm, 0 violations).}}{12}{figure.caption.12}\protected@file@percent }
+\newlabel{fig:traces}{{7}{12}{Empirical 20~Hz nonlinear two-body+$J_2$ closed-loop traces during Scenario~B (viewpoint invalidation) with bounded navigation and thruster disturbances: (a) ISS position tracking error vs.\ analytical $r_{\mathrm {tube}} = 0.1714\,\mathrm {m}$ (peak 4.0~mm, 0 violations); (b) exact uncapped 247k-triangle ISS full-mesh clearance margin (min $+4.85\,\mathrm {m}$); (c) Modular Satellite position tracking error vs.\ $r_{\mathrm {tube}}$ (peak 3.7~mm, 0 violations)}{figure.caption.12}{}}
+\bibcite{nakka2022information}{{3}{}{{}}{{}}}
+\bibcite{apodaca2025trajectory}{{4}{}{{}}{{}}}
+\bibcite{clohessy1960terminal}{{5}{}{{}}{{}}}
+\bibcite{deka2023astrodynamics}{{6}{}{{}}{{}}}
+\bibcite{hou2024relative}{{7}{}{{}}{{}}}
+\bibcite{damico2006proximity}{{8}{}{{}}{{}}}
+\bibcite{breger2008safe}{{9}{}{{}}{{}}}
+\bibcite{mayne2005robust}{{10}{}{{}}{{}}}
+\bibcite{wang2026cja}{{11}{}{{}}{{}}}
+\bibcite{stephenson2026two}{{12}{}{{}}{{}}}
+\bibcite{faghihi2023multiple}{{13}{}{{}}{{}}}
+\bibcite{jiao2023cja}{{14}{}{{}}{{}}}
+\bibcite{zhou2026tomographic}{{15}{}{{}}{{}}}
+\bibcite{han2026cja}{{16}{}{{}}{{}}}
+\bibcite{wei2024cja}{{17}{}{{}}{{}}}
+\bibcite{weiss2015mpc}{{18}{}{{}}{{}}}
+\bibcite{szmuk2020successive}{{19}{}{{}}{{}}}
+\bibcite{malyuta2022convex}{{20}{}{{}}{{}}}
+\bibcite{zhang2022ast}{{21}{}{{}}{{}}}
+\bibcite{current1989covering}{{22}{}{{}}{{}}}
+\bibcite{noon1993gtsp}{{23}{}{{}}{{}}}
+\bibcite{bertsekas1997combinatorial}{{24}{}{{}}{{}}}
+\bibcite{bertsekas2020rollout}{{25}{}{{}}{{}}}
+\bibcite{hansen2007anytime}{{26}{}{{}}{{}}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Fixed-step (150~s) ROS~2 Jazzy / Gazebo Harmonic ISS software-in-the-loop integration example showing synchronized onboard red--green--blue (RGB) rendering, LVLH tracking, geometric visibility acceptance (9/9 required targets), and positive full-mesh clearance.}}{13}{figure.caption.13}\protected@file@percent }
+\newlabel{fig:ros}{{8}{13}{Fixed-step (150~s) ROS~2 Jazzy / Gazebo Harmonic ISS software-in-the-loop integration example showing synchronized onboard red--green--blue (RGB) rendering, LVLH tracking, geometric visibility acceptance (9/9 required targets), and positive full-mesh clearance}{figure.caption.13}{}}
+\bibcite{likhachev2008anytime}{{27}{}{{}}{{}}}
+\bibcite{nasa_iss_gltf_model}{{28}{}{{}}{{}}}
+\bibcite{macenski2022ros2}{{29}{}{{}}{{}}}
+\bibcite{scott2003view}{{30}{}{{}}{{}}}
+\bibcite{englot2013three}{{31}{}{{}}{{}}}
+\bibcite{bircher2016receding}{{32}{}{{}}{{}}}
+\bibcite{faghihi2024pose}{{33}{}{{}}{{}}}
+\bibcite{zhou2026formation}{{34}{}{{}}{{}}}
+\bibcite{maestrini2022guidance}{{35}{}{{}}{{}}}
+\bibcite{hibbard2023coordinated}{{36}{}{{}}{{}}}
+\bibcite{vanwijk2024inspection}{{37}{}{{}}{{}}}
+\bibcite{wertz2011space}{{38}{}{{}}{{}}}
+\bibcite{williams2002inspection}{{39}{}{{}}{{}}}
+\bibcite{ames2017barrier}{{40}{}{{}}{{}}}
+\bibcite{wabersich2023predictive}{{41}{}{{}}{{}}}
+\bibcite{wang2024inspection}{{42}{}{{}}{{}}}
+\bibcite{nemhauser1978submodular}{{43}{}{{}}{{}}}
+\bibcite{chvatal1979greedy}{{44}{}{{}}{{}}}
+\bibcite{ropke2006alns}{{45}{}{{}}{{}}}
+\bibcite{huangfu2018highs}{{46}{}{{}}{{}}}
+\bibcite{kocsis2006bandit}{{47}{}{{}}{{}}}
+\bibcite{alshiekh2018shielding}{{48}{}{{}}{{}}}
+\providecommand\NAT@force@numbers{}\NAT@force@numbers
+\gdef \@abspage@last{14}

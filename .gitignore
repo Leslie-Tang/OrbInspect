@@ -33,6 +33,8 @@ data/results/*
 !data/results/20261210_221724_ast_phase2/**
 !data/results/20261210_221730_ast_phase3/
 !data/results/20261210_221730_ast_phase3/**
+!data/results/20261214_142350_ast_phase2/
+!data/results/20261214_142350_ast_phase2/**
 
 # LaTeX intermediates under OrbInspectAST
 OrbInspectAST/*.aux

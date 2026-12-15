@@ -1,0 +1,749 @@
+{
+  "timestamp": "20261214_142350",
+  "total_elapsed_s": 627.9219522918575,
+  "factorized_ablation": {
+    "greedy_d0": {
+      "n": 8,
+      "success_count": 0,
+      "success_rate": 0.0,
+      "mean_cost": null,
+      "mean_dv": null,
+      "median_runtime_s": 0.0005640204763039947,
+      "mean_runtime_s": 0.0006926404603291303,
+      "mean_expanded": 0,
+      "mean_pruned": 0,
+      "mean_root_gap": null,
+      "min_root_gap": null,
+      "max_root_gap": null
+    },
+    "multi_base_d0": {
+      "n": 8,
+      "success_count": 5,
+      "success_rate": 0.625,
+      "mean_cost": 75.42785298160184,
+      "mean_dv": 4.71981952952181,
+      "median_runtime_s": 0.015658457996323705,
+      "mean_runtime_s": 0.0185124947456643,
+      "mean_expanded": 0,
+      "mean_pruned": 0,
+      "mean_root_gap": 2.676172459021122,
+      "min_root_gap": 1.2682864039150354,
+      "max_root_gap": 4.6603896576593815
+    },
+    "std_rollout_d1": {
+      "n": 8,
+      "success_count": 2,
+      "success_rate": 0.25,
+      "mean_cost": 73.74205548186761,
+      "mean_dv": 5.813584262049254,
+      "median_runtime_s": 0.0095112290000543,
+      "mean_runtime_s": 0.012474531278712675,
+      "mean_expanded": 3.125,
+      "mean_pruned": 0,
+      "mean_root_gap": 1.5361096395447134,
+      "min_root_gap": 1.45271534867411,
+      "max_root_gap": 1.619503930415317
+    },
+    "fort_rollout_d2_exh": {
+      "n": 8,
+      "success_count": 8,
+      "success_rate": 1.0,
+      "mean_cost": 69.67686915604781,
+      "mean_dv": 3.3129188439387898,
+      "median_runtime_s": 16.014612000552006,
+      "mean_runtime_s": 14.86388976033777,
+      "mean_expanded": 312.5,
+      "mean_pruned": 0,
+      "mean_root_gap": 3.2673322295804237,
+      "min_root_gap": 1.1049726444414736,
+      "max_root_gap": 4.713145112832695
+    },
+    "fort_rollout_d2_lb": {
+      "n": 8,
+      "success_count": 8,
+      "success_rate": 1.0,
+      "mean_cost": 69.67686915604781,
+      "mean_dv": 3.3129188439387898,
+      "median_runtime_s": 16.274341854499653,
+      "mean_runtime_s": 13.844143531518057,
+      "mean_expanded": 249.625,
+      "mean_pruned": 1327.875,
+      "mean_root_gap": 1.7319887957101807,
+      "min_root_gap": 0.6778411892652525,
+      "max_root_gap": 2.8539461287021743
+    },
+    "lb_vr_adp_anytime": {
+      "n": 8,
+      "success_count": 8,
+      "success_rate": 1.0,
+      "mean_cost": 67.19938147176522,
+      "mean_dv": 3.060211306872505,
+      "median_runtime_s": 0.7747962709981948,
+      "mean_runtime_s": 0.7693370572524145,
+      "mean_expanded": 366,
+      "mean_pruned": 5727.5,
+      "mean_root_gap": 1.3522944367465888,
+      "min_root_gap": 0.5060576148748227,
+      "max_root_gap": 1.9905388702676006
+    }
+  },
+  "physics_ablation": {
+    "fixed_90s_active_only": {
+      "n": 6,
+      "success_count": 6,
+      "success_rate": 1.0,
+      "mean_cost": 66.79731695911626,
+      "mean_dv": 9.714058375106625,
+      "median_runtime_s": 0.4770629588747397,
+      "mean_runtime_s": 0.5092223474057391,
+      "mean_root_gap": 0.34055207157382605,
+      "min_root_gap": 0.12894258144830653,
+      "max_root_gap": 0.5792605755136279,
+      "mean_feasible_arcs": 512.3333333333334,
+      "mean_passive_rejected": 0
+    },
+    "multi_tof_active_only": {
+      "n": 6,
+      "success_count": 6,
+      "success_rate": 1.0,
+      "mean_cost": 52.346394497333954,
+      "mean_dv": 4.335500467248454,
+      "median_runtime_s": 0.5899453330785036,
+      "mean_runtime_s": 0.5957722498957688,
+      "mean_root_gap": 0.7769989064648223,
+      "min_root_gap": 0.570168090126494,
+      "max_root_gap": 1.1047955943592496,
+      "mean_feasible_arcs": 2377.5,
+      "mean_passive_rejected": 0
+    },
+    "multi_tof_passive_safe": {
+      "n": 6,
+      "success_count": 6,
+      "success_rate": 1.0,
+      "mean_cost": 51.172310949488825,
+      "mean_dv": 4.218541523604765,
+      "median_runtime_s": 0.5590409999713302,
+      "mean_runtime_s": 0.5696027431792269,
+      "mean_root_gap": 0.6229841849798343,
+      "min_root_gap": 0.36230950391959416,
+      "max_root_gap": 0.907969216455198,
+      "mean_feasible_arcs": 1835.1666666666667,
+      "mean_passive_rejected": 542.3333333333334
+    },
+    "multi_tof_passive_illum": {
+      "n": 6,
+      "success_count": 6,
+      "success_rate": 1.0,
+      "mean_cost": 65.83915333358281,
+      "mean_dv": 3.4965055026929788,
+      "median_runtime_s": 0.8244772914331406,
+      "mean_runtime_s": 0.8062267638354873,
+      "mean_root_gap": 1.4997718266231104,
+      "min_root_gap": 0.5687736060139607,
+      "max_root_gap": 2.311522380632803,
+      "mean_feasible_arcs": 2027.3333333333333,
+      "mean_passive_rejected": 623.6666666666666
+    }
+  },
+  "scaled_sota_overall": {
+    "online_nbv": {
+      "n": 25,
+      "success_count": 12,
+      "success_rate": 0.48,
+      "mean_cost": 79.33678438068812,
+      "mean_dv": 3.758986684971744,
+      "median_runtime_s": 0.006315708160400391,
+      "mean_runtime_s": 0.007375288400799036,
+      "proven_optimal_count": 0,
+      "mean_root_gap": null,
+      "min_root_gap": null,
+      "max_root_gap": null
+    },
+    "shielded_mcts": {
+      "n": 25,
+      "success_count": 22,
+      "success_rate": 0.88,
+      "mean_cost": 70.75195423813877,
+      "mean_dv": 3.869721093719859,
+      "median_runtime_s": 1.8031902499496937,
+      "mean_runtime_s": 2.1298946582712235,
+      "proven_optimal_count": 0,
+      "mean_root_gap": null,
+      "min_root_gap": null,
+      "max_root_gap": null
+    },
+    "alns_set_tsp": {
+      "n": 25,
+      "success_count": 24,
+      "success_rate": 0.96,
+      "mean_cost": 76.51702899356796,
+      "mean_dv": 4.560927342749575,
+      "median_runtime_s": 1.5007043750956655,
+      "mean_runtime_s": 1.4405475433915853,
+      "proven_optimal_count": 0,
+      "mean_root_gap": null,
+      "min_root_gap": null,
+      "max_root_gap": null
+    },
+    "milp_highs": {
+      "n": 25,
+      "success_count": 0,
+      "success_rate": 0.0,
+      "mean_cost": null,
+      "mean_dv": null,
+      "median_runtime_s": 10.022313291206956,
+      "mean_runtime_s": 10.776467264983802,
+      "proven_optimal_count": 0,
+      "mean_root_gap": null,
+      "min_root_gap": null,
+      "max_root_gap": null
+    },
+    "lb_vr_adp": {
+      "n": 25,
+      "success_count": 25,
+      "success_rate": 1.0,
+      "mean_cost": 67.94673028752834,
+      "mean_dv": 3.3654167567442017,
+      "median_runtime_s": 0.7411380843259394,
+      "mean_runtime_s": 0.7462287151627243,
+      "proven_optimal_count": 0,
+      "mean_root_gap": 1.6691786293020843,
+      "min_root_gap": 0.5694192593744155,
+      "max_root_gap": 2.464798306061517
+    }
+  },
+  "scaled_sota_by_scale": {
+    "iss_M36_K9": {
+      "online_nbv": {
+        "n": 5,
+        "success_count": 3,
+        "success_rate": 0.6,
+        "mean_cost": 73.7394378973555,
+        "mean_dv": 5.9042451373440015,
+        "median_runtime_s": 0.005771750118583441,
+        "mean_runtime_s": 0.004787549842149019,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "shielded_mcts": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 69.38641878397739,
+        "mean_dv": 5.421977117907312,
+        "median_runtime_s": 1.8006417080760002,
+        "mean_runtime_s": 1.8011295080184937,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "alns_set_tsp": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 67.61439977218305,
+        "mean_dv": 5.28831880512074,
+        "median_runtime_s": 1.5003407076001167,
+        "mean_runtime_s": 1.4801559001207352,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "milp_highs": {
+        "n": 5,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_cost": null,
+        "mean_dv": null,
+        "median_runtime_s": 10.011906791944057,
+        "mean_runtime_s": 10.011712066736072,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "lb_vr_adp": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 68.26333537482097,
+        "mean_dv": 5.430569491219621,
+        "median_runtime_s": 0.6123926253058016,
+        "mean_runtime_s": 0.618045249953866,
+        "proven_optimal_count": 0,
+        "mean_root_gap": 0.6577570691945884,
+        "min_root_gap": 0.5694192593744155,
+        "max_root_gap": 0.8022196377046625
+      }
+    },
+    "iss_M60_K12": {
+      "online_nbv": {
+        "n": 5,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_cost": null,
+        "mean_dv": null,
+        "median_runtime_s": 0.004356707911938429,
+        "mean_runtime_s": 0.004388533253222704,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "shielded_mcts": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 73.90368789921729,
+        "mean_dv": 6.012755051623011,
+        "median_runtime_s": 2.0012591248378158,
+        "mean_runtime_s": 1.9228202167898416,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "alns_set_tsp": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 74.1306476165727,
+        "mean_dv": 5.840436028895772,
+        "median_runtime_s": 1.5002764998935163,
+        "mean_runtime_s": 1.4569591081701219,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "milp_highs": {
+        "n": 5,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_cost": null,
+        "mean_dv": null,
+        "median_runtime_s": 10.022313291206956,
+        "mean_runtime_s": 10.02637334978208,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "lb_vr_adp": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 73.50023050107428,
+        "mean_dv": 6.114251767093215,
+        "median_runtime_s": 0.7794649587012827,
+        "mean_runtime_s": 0.7620474834926426,
+        "proven_optimal_count": 0,
+        "mean_root_gap": 0.9605432090930854,
+        "min_root_gap": 0.8550474997637894,
+        "max_root_gap": 1.0631554397075647
+      }
+    },
+    "modular_satellite_M100_K18": {
+      "online_nbv": {
+        "n": 5,
+        "success_count": 2,
+        "success_rate": 0.4,
+        "mean_cost": 81.00873276544971,
+        "mean_dv": 3.2610162256771753,
+        "median_runtime_s": 0.007022792007774115,
+        "mean_runtime_s": 0.012622883543372154,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "shielded_mcts": {
+        "n": 5,
+        "success_count": 3,
+        "success_rate": 0.6,
+        "mean_cost": 72.97086376402848,
+        "mean_dv": 2.7208715003173776,
+        "median_runtime_s": 2.601692041847855,
+        "mean_runtime_s": 2.8017013831064106,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "alns_set_tsp": {
+        "n": 5,
+        "success_count": 4,
+        "success_rate": 0.8,
+        "mean_cost": 87.43745764962947,
+        "mean_dv": 5.153322666581461,
+        "median_runtime_s": 1.5009150421246886,
+        "mean_runtime_s": 1.4881170500069856,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "milp_highs": {
+        "n": 5,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_cost": null,
+        "mean_dv": null,
+        "median_runtime_s": 13.980903666932136,
+        "mean_runtime_s": 13.39931108346209,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "lb_vr_adp": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 69.05436148334019,
+        "mean_dv": 2.1456169597081334,
+        "median_runtime_s": 0.8705815421417356,
+        "mean_runtime_s": 0.9161325168795884,
+        "proven_optimal_count": 0,
+        "mean_root_gap": 2.3282157740792333,
+        "min_root_gap": 2.0887126181737257,
+        "max_root_gap": 2.464798306061517
+      }
+    },
+    "modular_satellite_M33_K9": {
+      "online_nbv": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 79.8394591618476,
+        "mean_dv": 2.9012006601067233,
+        "median_runtime_s": 0.007005666848272085,
+        "mean_runtime_s": 0.007308041863143444,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "shielded_mcts": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 68.34127510945893,
+        "mean_dv": 2.0723079553342965,
+        "median_runtime_s": 1.800630375277251,
+        "mean_runtime_s": 1.8027551247738303,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "alns_set_tsp": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 76.95671762568749,
+        "mean_dv": 3.0732657991443375,
+        "median_runtime_s": 1.500609166920185,
+        "mean_runtime_s": 1.3153695915825665,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "milp_highs": {
+        "n": 5,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_cost": null,
+        "mean_dv": null,
+        "median_runtime_s": 10.013634082861245,
+        "mean_runtime_s": 10.014559058193118,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "lb_vr_adp": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 64.24924380672007,
+        "mean_dv": 1.5229212830526928,
+        "median_runtime_s": 0.6706432923674583,
+        "mean_runtime_s": 0.6756834919564426,
+        "proven_optimal_count": 0,
+        "mean_root_gap": 2.176677563062236,
+        "min_root_gap": 2.1123834576554197,
+        "max_root_gap": 2.2785601791260355
+      }
+    },
+    "modular_satellite_M60_K14": {
+      "online_nbv": {
+        "n": 5,
+        "success_count": 2,
+        "success_rate": 0.4,
+        "mean_cost": 84.80416876802673,
+        "mean_dv": 3.183534527870478,
+        "median_runtime_s": 0.004479291848838329,
+        "mean_runtime_s": 0.007769433502107859,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "shielded_mcts": {
+        "n": 5,
+        "success_count": 4,
+        "success_rate": 0.8,
+        "mean_cost": 69.86837324592486,
+        "mean_dv": 2.3590122341404163,
+        "median_runtime_s": 2.2013527089729905,
+        "mean_runtime_s": 2.3210670586675404,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "alns_set_tsp": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 78.63000803497943,
+        "mean_dv": 3.56777247877194,
+        "median_runtime_s": 1.5016817501746118,
+        "mean_runtime_s": 1.4621360670775174,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "milp_highs": {
+        "n": 5,
+        "success_count": 0,
+        "success_rate": 0.0,
+        "mean_cost": null,
+        "mean_dv": null,
+        "median_runtime_s": 10.023668916895986,
+        "mean_runtime_s": 10.430380766745657,
+        "proven_optimal_count": 0,
+        "mean_root_gap": null,
+        "min_root_gap": null,
+        "max_root_gap": null
+      },
+      "lb_vr_adp": {
+        "n": 5,
+        "success_count": 5,
+        "success_rate": 1.0,
+        "mean_cost": 64.66648027168617,
+        "mean_dv": 1.613724282647346,
+        "median_runtime_s": 0.7504162909463048,
+        "mean_runtime_s": 0.7592348335310817,
+        "proven_optimal_count": 0,
+        "mean_root_gap": 2.222699531081278,
+        "min_root_gap": 1.8970532093537944,
+        "max_root_gap": 2.423350677264789
+      }
+    }
+  },
+  "anytime_gap_study": {
+    "M12_K5": {
+      "0.01": {
+        "n": 3,
+        "mean_U": 38.54024218290846,
+        "mean_L": 22.052518762826935,
+        "mean_gap": 0.8030437079676036,
+        "proven_optimal_count": 0
+      },
+      "0.02": {
+        "n": 3,
+        "mean_U": 38.54024218290846,
+        "mean_L": 22.515071008632756,
+        "mean_gap": 0.7122969077732414,
+        "proven_optimal_count": 0
+      },
+      "0.05": {
+        "n": 3,
+        "mean_U": 38.54024218290846,
+        "mean_L": 24.80196942668662,
+        "mean_gap": 0.553808341413173,
+        "proven_optimal_count": 0
+      },
+      "0.10": {
+        "n": 3,
+        "mean_U": 38.54024218290846,
+        "mean_L": 26.594759063303606,
+        "mean_gap": 0.44952199924983094,
+        "proven_optimal_count": 0
+      },
+      "0.25": {
+        "n": 3,
+        "mean_U": 38.54024218290846,
+        "mean_L": 28.584946094137596,
+        "mean_gap": 0.34998301812472005,
+        "proven_optimal_count": 0
+      },
+      "0.50": {
+        "n": 3,
+        "mean_U": 38.54024218290846,
+        "mean_L": 30.28519467866411,
+        "mean_gap": 0.2730651310519723,
+        "proven_optimal_count": 0
+      },
+      "1.00": {
+        "n": 3,
+        "mean_U": 38.54024218290846,
+        "mean_L": 31.858781241783518,
+        "mean_gap": 0.21002735238590683,
+        "proven_optimal_count": 0
+      },
+      "2.00": {
+        "n": 3,
+        "mean_U": 38.510645967337936,
+        "mean_L": 33.664895204562924,
+        "mean_gap": 0.14453258616946302,
+        "proven_optimal_count": 0
+      },
+      "5.00": {
+        "n": 3,
+        "mean_U": 38.510645967337936,
+        "mean_L": 36.398056181219346,
+        "mean_gap": 0.05872874507482024,
+        "proven_optimal_count": 0
+      }
+    },
+    "M18_K6": {
+      "0.01": {
+        "n": 3,
+        "mean_U": 41.17754632052268,
+        "mean_L": 19.281693229199313,
+        "mean_gap": 1.1714000826173034,
+        "proven_optimal_count": 0
+      },
+      "0.02": {
+        "n": 3,
+        "mean_U": 41.17754632052268,
+        "mean_L": 20.3059112122763,
+        "mean_gap": 1.0636700782834272,
+        "proven_optimal_count": 0
+      },
+      "0.05": {
+        "n": 3,
+        "mean_U": 41.17754632052268,
+        "mean_L": 22.544846625655858,
+        "mean_gap": 0.8921753069177444,
+        "proven_optimal_count": 0
+      },
+      "0.10": {
+        "n": 3,
+        "mean_U": 41.17754632052268,
+        "mean_L": 24.15132080635961,
+        "mean_gap": 0.7689811052481947,
+        "proven_optimal_count": 0
+      },
+      "0.25": {
+        "n": 3,
+        "mean_U": 41.17754632052268,
+        "mean_L": 25.767869564145144,
+        "mean_gap": 0.6362225817663827,
+        "proven_optimal_count": 0
+      },
+      "0.50": {
+        "n": 3,
+        "mean_U": 41.17754632052268,
+        "mean_L": 26.469092910423555,
+        "mean_gap": 0.5566189922563365,
+        "proven_optimal_count": 0
+      },
+      "1.00": {
+        "n": 3,
+        "mean_U": 41.17754632052268,
+        "mean_L": 27.69182735702841,
+        "mean_gap": 0.48793411515301577,
+        "proven_optimal_count": 0
+      },
+      "2.00": {
+        "n": 3,
+        "mean_U": 40.671452880202395,
+        "mean_L": 29.463704683842096,
+        "mean_gap": 0.38125865198076614,
+        "proven_optimal_count": 0
+      },
+      "5.00": {
+        "n": 3,
+        "mean_U": 40.671452880202395,
+        "mean_L": 31.238553958165234,
+        "mean_gap": 0.30329402198163935,
+        "proven_optimal_count": 0
+      }
+    },
+    "M33_K9": {
+      "0.01": {
+        "n": 3,
+        "mean_U": 71.71309014919919,
+        "mean_L": 20.755082178136714,
+        "mean_gap": 2.4532697683970857,
+        "proven_optimal_count": 0
+      },
+      "0.02": {
+        "n": 3,
+        "mean_U": 70.56488079623286,
+        "mean_L": 21.25705818169549,
+        "mean_gap": 2.3180785904685135,
+        "proven_optimal_count": 0
+      },
+      "0.05": {
+        "n": 3,
+        "mean_U": 70.56488079623286,
+        "mean_L": 22.187950438499456,
+        "mean_gap": 2.185171431050319,
+        "proven_optimal_count": 0
+      },
+      "0.10": {
+        "n": 3,
+        "mean_U": 71.51503496509017,
+        "mean_L": 23.37871225473756,
+        "mean_gap": 2.057544508711169,
+        "proven_optimal_count": 0
+      },
+      "0.25": {
+        "n": 3,
+        "mean_U": 71.39860076731472,
+        "mean_L": 24.810770601006283,
+        "mean_gap": 1.8783447340872994,
+        "proven_optimal_count": 0
+      },
+      "0.50": {
+        "n": 3,
+        "mean_U": 71.51503496509017,
+        "mean_L": 26.150087666865712,
+        "mean_gap": 1.7359466455717818,
+        "proven_optimal_count": 0
+      },
+      "1.00": {
+        "n": 3,
+        "mean_U": 70.56488079623286,
+        "mean_L": 26.964764262326987,
+        "mean_gap": 1.6219945551898403,
+        "proven_optimal_count": 0
+      },
+      "2.00": {
+        "n": 3,
+        "mean_U": 71.51503496509017,
+        "mean_L": 27.948478929711147,
+        "mean_gap": 1.5576638626636652,
+        "proven_optimal_count": 0
+      },
+      "5.00": {
+        "n": 3,
+        "mean_U": 71.24320097272368,
+        "mean_L": 29.286605906583855,
+        "mean_gap": 1.437864802345606,
+        "proven_optimal_count": 0
+      }
+    }
+  }
+}

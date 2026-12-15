@@ -179,9 +179,9 @@ def run_scaled_sota_benchmark(
     specs = (
         ('modular_satellite', sat_mesh, 33, 9, 18, (101, 102, 103, 104, 105)),
         ('modular_satellite', sat_mesh, 60, 14, 18, (201, 203, 204, 205, 206)),
-        ('modular_satellite', sat_mesh, 100, 18, 18, (301, 302, 304)),
-        ('iss', iss_mesh, 36, 9, 24, (401, 404, 405)),
-        ('iss', iss_mesh, 60, 12, 24, (501, 502)),
+        ('modular_satellite', sat_mesh, 100, 18, 18, (301, 302, 303, 304, 305)),
+        ('iss', iss_mesh, 36, 9, 24, (401, 402, 403, 404, 405)),
+        ('iss', iss_mesh, 60, 12, 24, (501, 502, 503, 504, 505)),
     )
     lb_planner = LbVrAdpPlanner(
         LbVrAdpConfig(mode='anytime_best_first', compute_budget_s=step_budget_s, max_anytime_depth=16)
@@ -393,6 +393,7 @@ def main() -> None:
     parser.add_argument('--milp-limit', type=float, default=10.0)
     parser.add_argument('--alns-limit', type=float, default=1.5)
     parser.add_argument('--step-budget', type=float, default=0.20)
+    parser.add_argument('--reuse-non-sota', type=Path, default=None)
     args = parser.parse_args()
 
     t_all = perf_counter()
@@ -405,67 +406,94 @@ def main() -> None:
     iss_mesh = load_iss_mesh(ROOT / DEFAULT_ISS_GLB_PATH)
     print(f'Loaded satellite ({len(sat_mesh.triangles)} tris) & ISS ({len(iss_mesh.triangles)} tris).', flush=True)
 
-    # Build shared scenarios for Suite 1 (Factorized Ablation).
-    # Uses 3 TOF modes and k_deg=14 (Sat) / 18 (ISS) with orbital-dawn lighting so
-    # scenarios are richly solvable while exhaustive depth-2 completes for Theorem 2 verification.
-    ablation_scenarios: list[tuple[str, int, BuiltInspectionScenario]] = []
-    for seed in (101, 102, 103, 104, 105):
-        sc = build_inspection_scenario(
-            sat_mesh,
-            ScenarioConfig(
-                geometry_name='modular_satellite',
-                num_required=9,
-                num_candidates=33,
-                views_per_required=3,
-                neighbor_degree=14,
-                tof_modes_s=(90.0, 240.0, 420.0),
-                enable_passive_safety=True,
-                enable_time_varying_illumination=True,
-                initial_sun_phase_rad=0.45,
-                standoff_min_m=18.0,
-                standoff_max_m=34.0,
-                initial_state=(0.0, -40.0, 10.0, 0.0, 0.0, 0.0),
-                max_hops=18,
-                max_delta_v=80.0,
-                max_time_s=4000.0,
-                seed=seed,
-            ),
-        )
-        ablation_scenarios.append(('modular_satellite', seed, sc))
-    for seed in (401, 404, 405):
-        sc = build_inspection_scenario(
-            iss_mesh,
-            ScenarioConfig(
-                geometry_name='iss',
-                num_required=9,
-                num_candidates=36,
-                views_per_required=4,
-                neighbor_degree=18,
-                tof_modes_s=(90.0, 240.0, 420.0),
-                enable_passive_safety=True,
-                enable_time_varying_illumination=True,
-                initial_sun_phase_rad=1.35,
-                beta_angle_rad=math.radians(30.0),
-                standoff_min_m=28.0,
-                standoff_max_m=46.0,
-                initial_state=(0.0, -58.0, 18.0, 0.0, 0.0, 0.0),
-                max_hops=18,
-                max_delta_v=90.0,
-                max_time_s=4200.0,
-                seed=seed,
-            ),
-        )
-        ablation_scenarios.append(('iss', seed, sc))
+    def _load_existing_csv(path: Path) -> list[dict[str, object]]:
+        out: list[dict[str, object]] = []
+        with path.open('r', encoding='utf-8') as f:
+            for row in csv.DictReader(f):
+                parsed: dict[str, object] = {}
+                for k, v in row.items():
+                    if v in ('', 'None'):
+                        parsed[k] = None
+                    else:
+                        try:
+                            parsed[k] = int(v)
+                        except ValueError:
+                            try:
+                                parsed[k] = float(v)
+                            except ValueError:
+                                parsed[k] = v
+                out.append(parsed)
+        return out
 
-    print('Running Suite 1: Factorized Causal Ablation...', flush=True)
-    ablation_rows = run_factorized_ablation(ablation_scenarios)
-    _write_csv(out_dir / 'raw' / 'factorized_ablation.csv', ablation_rows)
+    if args.reuse_non_sota is not None:
+        src_raw = args.reuse_non_sota / 'raw'
+        print(f'Reusing frozen Suites 1, 2, 3b from {src_raw}...', flush=True)
+        ablation_rows = _load_existing_csv(src_raw / 'factorized_ablation.csv')
+        physics_rows = _load_existing_csv(src_raw / 'physics_ablation.csv')
+        gap_rows = _load_existing_csv(src_raw / 'anytime_gap_convergence.csv')
+        _write_csv(out_dir / 'raw' / 'factorized_ablation.csv', ablation_rows)
+        _write_csv(out_dir / 'raw' / 'physics_ablation.csv', physics_rows)
+        _write_csv(out_dir / 'raw' / 'anytime_gap_convergence.csv', gap_rows)
+    else:
+        # Build shared scenarios for Suite 1 (Factorized Ablation).
+        ablation_scenarios: list[tuple[str, int, BuiltInspectionScenario]] = []
+        for seed in (101, 102, 103, 104, 105):
+            sc = build_inspection_scenario(
+                sat_mesh,
+                ScenarioConfig(
+                    geometry_name='modular_satellite',
+                    num_required=9,
+                    num_candidates=33,
+                    views_per_required=3,
+                    neighbor_degree=14,
+                    tof_modes_s=(90.0, 240.0, 420.0),
+                    enable_passive_safety=True,
+                    enable_time_varying_illumination=True,
+                    initial_sun_phase_rad=0.45,
+                    standoff_min_m=18.0,
+                    standoff_max_m=34.0,
+                    initial_state=(0.0, -40.0, 10.0, 0.0, 0.0, 0.0),
+                    max_hops=18,
+                    max_delta_v=80.0,
+                    max_time_s=4000.0,
+                    seed=seed,
+                ),
+            )
+            ablation_scenarios.append(('modular_satellite', seed, sc))
+        for seed in (401, 404, 405):
+            sc = build_inspection_scenario(
+                iss_mesh,
+                ScenarioConfig(
+                    geometry_name='iss',
+                    num_required=9,
+                    num_candidates=36,
+                    views_per_required=4,
+                    neighbor_degree=18,
+                    tof_modes_s=(90.0, 240.0, 420.0),
+                    enable_passive_safety=True,
+                    enable_time_varying_illumination=True,
+                    initial_sun_phase_rad=1.35,
+                    beta_angle_rad=math.radians(30.0),
+                    standoff_min_m=28.0,
+                    standoff_max_m=46.0,
+                    initial_state=(0.0, -58.0, 18.0, 0.0, 0.0, 0.0),
+                    max_hops=18,
+                    max_delta_v=90.0,
+                    max_time_s=4200.0,
+                    seed=seed,
+                ),
+            )
+            ablation_scenarios.append(('iss', seed, sc))
 
-    print('Running Suite 2: Astrodynamics Physics Ablation...', flush=True)
-    physics_rows = run_physics_ablation(iss_mesh, sat_mesh, seeds=(101, 102, 103))
-    _write_csv(out_dir / 'raw' / 'physics_ablation.csv', physics_rows)
+        print('Running Suite 1: Factorized Causal Ablation...', flush=True)
+        ablation_rows = run_factorized_ablation(ablation_scenarios)
+        _write_csv(out_dir / 'raw' / 'factorized_ablation.csv', ablation_rows)
 
-    print('Running Suite 3: Multi-Scale & Cross-Geometry SOTA Benchmark...', flush=True)
+        print('Running Suite 2: Astrodynamics Physics Ablation...', flush=True)
+        physics_rows = run_physics_ablation(iss_mesh, sat_mesh, seeds=(101, 102, 103))
+        _write_csv(out_dir / 'raw' / 'physics_ablation.csv', physics_rows)
+
+    print('Running Suite 3: Multi-Scale & Cross-Geometry SOTA Benchmark (25 scenarios, 5 seeds/scale)...', flush=True)
     sota_rows = run_scaled_sota_benchmark(
         iss_mesh,
         sat_mesh,
@@ -475,9 +503,10 @@ def main() -> None:
     )
     _write_csv(out_dir / 'raw' / 'scaled_sota.csv', sota_rows)
 
-    print('Running Suite 3b: Theorem 3 Anytime Gap Convergence Study...', flush=True)
-    gap_rows = run_anytime_gap_study(sat_mesh)
-    _write_csv(out_dir / 'raw' / 'anytime_gap_convergence.csv', gap_rows)
+    if args.reuse_non_sota is None:
+        print('Running Suite 3b: Theorem 3 Anytime Gap Convergence Study...', flush=True)
+        gap_rows = run_anytime_gap_study(sat_mesh)
+        _write_csv(out_dir / 'raw' / 'anytime_gap_convergence.csv', gap_rows)
 
     # Summarize anytime gap convergence per (tier, budget_s).
     gap_summary: dict[str, dict[str, dict[str, object]]] = {}
